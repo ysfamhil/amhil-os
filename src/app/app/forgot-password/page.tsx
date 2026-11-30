@@ -1,19 +1,16 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Link from "next/link";
-import { Mail } from "lucide-react";
+import { KeyRound, MailCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { Captcha, useCaptcha } from "@/components/auth/captcha";
-import { Field, TextInput } from "@/components/ui/field";
+import { AuthAlert, AuthBackLink, AuthField, AuthInput, AuthSubmit } from "@/components/auth/auth-ui";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
-  const captcha = useCaptcha();
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -23,9 +20,7 @@ export default function ForgotPasswordPage() {
     const supabase = createClient();
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/app/auth/callback?next=/app/reset-password`,
-      captchaToken: captcha.token,
     });
-    captcha.reset();
     setLoading(false);
 
     // Supabase never reports "no account with that email" for this call —
@@ -41,54 +36,52 @@ export default function ForgotPasswordPage() {
 
   if (sent) {
     return (
-      <AuthShell subtitle="Check your email" icon={<Mail size={20} />}>
-        <p className="text-center text-sm text-muted">
-          If an account exists for <span className="font-medium text-foreground">{email}</span>, we&apos;ve sent a
-          link to reset your password. It expires soon, so use it shortly after it arrives.
+      <AuthShell
+        title="Check your email"
+        icon={<MailCheck size={20} />}
+        tone="accent"
+        description={
+          <>
+            If an account exists for <span className="font-semibold text-foreground [overflow-wrap:anywhere]">{email}</span>, we&apos;ve sent a
+            link to reset your password.
+          </>
+        }
+        footer={<AuthBackLink />}
+      >
+        <p className="text-[13.5px] leading-relaxed text-t3">
+          The link expires soon and works once, so use it shortly after it arrives. If it doesn&apos;t show up, check your spam folder.
         </p>
-        <Link
-          href="/app/login"
-          className="mt-5 block rounded-lg bg-accent px-3 py-2 text-center text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90"
-        >
-          Back to login
-        </Link>
       </AuthShell>
     );
   }
 
   return (
-    <AuthShell subtitle="Reset your password" icon={<Mail size={20} />}>
+    <AuthShell
+      title="Reset your password"
+      icon={<KeyRound size={20} />}
+      description="Enter the email you sign in with and we'll send you a link to choose a new password."
+      footer={<AuthBackLink />}
+    >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <Field label="Email" htmlFor="email">
-          <TextInput
+        <AuthField label="Email" htmlFor="email">
+          <AuthInput
             id="email"
             type="email"
             required
             autoComplete="email"
             autoFocus
+            placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-        </Field>
+        </AuthField>
 
-        {error && <p className="text-sm text-danger">{error}</p>}
+        {error && <AuthAlert>{error}</AuthAlert>}
 
-        <Captcha {...captcha.widget} />
-
-        <button
-          type="submit"
-          disabled={loading || captcha.waiting}
-          className="mt-2 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
-        >
-          {loading ? "Sending…" : "Send reset link"}
-        </button>
+        <AuthSubmit loading={loading} loadingLabel="Sending…" disabled={loading} className="mt-1">
+          Send reset link
+        </AuthSubmit>
       </form>
-
-      <p className="mt-5 text-center text-sm text-muted">
-        <Link href="/app/login" className="font-medium text-foreground hover:underline">
-          Back to login
-        </Link>
-      </p>
     </AuthShell>
   );
 }

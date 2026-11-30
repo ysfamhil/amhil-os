@@ -322,3 +322,126 @@ body {
   background-color: var(--line4);
   border-radius: 6px;
 }
+
+/*
+ * AMHIL OS application shell. Everything is scoped to .os, so the landing page and the sign-in
+ * screens keep their own look. Light: warm off-white, charcoal, hairlines. Dark: the same structure.
+ * Lime is a fill that carries dark ink; --accent-ink is its readable counterpart for text and focus.
+ */
+.os {
+  --accent: #e1fc66;
+  --accent-hi: #d3f044;
+  --accent-foreground: #0a0a0c;
+  --on-accent: #0a0a0c;
+  --accent-ink: #4b5b07;
+  --accent-solid: #92ae14;
+  --orange: #ff9f45;
+  --frame: #dddcd5;
+  --rail: #f7f7f2;
+  --background: #fbfbf8;
+  --surface: #ffffff;
+  --surface2: #f6f6f1;
+  --surface3: #efefe8;
+  --modal: #ffffff;
+  --topbar: #ffffff;
+  --foreground: #14161a;
+  --muted: #5f625b;
+  --border: #e8e8e1;
+  --line: #e8e8e1;
+  --line2: #f0f0ea;
+  --line3: #deded6;
+  --line4: #c9c9c0;
+  --line5: #a7a79e;
+  --chip: #f0f0ea;
+  --track: #ecece5;
+  --bar-dim: #e4e5dd;
+  --bar-mid: #cde084;
+  --t2: #32353b;
+  --t3: #4a4d54;
+  --t4: #5f625b;
+  --t5: #6c6f68;
+  --t6: #767971;
+  --t7: #8b8e86;
+  --t8: #a8aba3;
+  --t9: #d6d8d1;
+  --a05: rgba(186, 216, 36, 0.09);
+  --a08: rgba(186, 216, 36, 0.13);
+  --a09: rgba(186, 216, 36, 0.15);
+  --a11: rgba(186, 216, 36, 0.18);
+  --a13: rgba(186, 216, 36, 0.22);
+  --a16: rgba(186, 216, 36, 0.28);
+  --a40: rgba(186, 216, 36, 0.55);
+  --card-shadow: 0 1px 2px rgba(20, 22, 26, 0.035);
+  --modal-shadow: 0 24px 64px rgba(20, 22, 26, 0.18);
+  --hatch: rgba(20, 22, 26, 0.07);
+  color: var(--foreground);
+}
+.dark .os {
+  --accent-hi: #eeff8c;
+  --accent-ink: #e1fc66;
+  --accent-solid: #e1fc66;
+  --orange: #ffab4a;
+  --frame: #050506;
+  --rail: #0c0d0e;
+  --background: #101113;
+  --surface: #16171a;
+  --surface2: #1c1e21;
+  --surface3: #24262a;
+  --modal: #1a1c1f;
+  --topbar: #131416;
+  --foreground: #f1f2ea;
+  --muted: #9a9d93;
+  --border: rgba(255, 255, 255, 0.075);
+  --line: rgba(255, 255, 255, 0.075);
+  --line2: rgba(255, 255, 255, 0.05);
+  --line3: rgba(255, 255, 255, 0.11);
+  --line4: rgba(255, 255, 255, 0.17);
+  --line5: rgba(255, 255, 255, 0.28);
+  --chip: #23252a;
+  --track: #25272b;
+  --bar-dim: #2a2d31;
+  --bar-mid: #56612a;
+  --t2: #d3d5cc;
+  --t3: #b6b9af;
+  --t4: #9a9d93;
+  --t5: #8d9087;
+  --t6: #83867d;
+  --t7: #6e7169;
+  --t8: #55584f;
+  --t9: #34372f;
+  --a05: rgba(225, 252, 102, 0.06);
+  --a08: rgba(225, 252, 102, 0.08);
+  --a09: rgba(225, 252, 102, 0.09);
+  --a11: rgba(225, 252, 102, 0.11);
+  --a13: rgba(225, 252, 102, 0.14);
+  --a16: rgba(225, 252, 102, 0.18);
+  --a40: rgba(225, 252, 102, 0.4);
+  --card-shadow: none;
+  --modal-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  --hatch: rgba(255, 255, 255, 0.06);
+}
+.os .text-accent {
+  color: var(--accent-ink);
+}
+.os *:focus-visible {
+  outline-color: var(--accent-ink);
+}
+.os-hatch {
+  background-image: repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 7px);
+}
+/* The faint dot field in a summary card's corner. */
+.os-dots {
+  background-image: radial-gradient(circle, var(--hatch) 1px, transparent 1.4px), linear-gradient(var(--surface), var(--surface));
+  background-size: 7px 7px, 100% 100%;
+  background-position: right top, 0 0;
+  position: relative;
+  isolation: isolate;
+}
+.os-dots::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(215deg, transparent 12%, var(--surface) 52%);
+}

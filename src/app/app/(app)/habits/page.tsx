@@ -5,8 +5,7 @@ import { HabitsGrid } from "@/components/habits/habits-grid";
 import { addDaysISODate, startOfWeekISODate } from "@/lib/dates";
 
 function weekDatesFrom(mondayISO: string): string[] {
-  const monday = new Date(`${mondayISO}T00:00:00`);
-  return Array.from({ length: 7 }, (_, i) => addDaysISODate(i, monday));
+  return Array.from({ length: 7 }, (_, i) => addDaysISODate(i, mondayISO));
 }
 
 export default async function HabitsPage({

@@ -180,7 +180,7 @@ export function HabitsGrid({
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => goToWeek(addDaysISODate(-7, new Date(`${weekStart}T00:00:00`)))}
+            onClick={() => goToWeek(addDaysISODate(-7, weekStart))}
             aria-label="Previous week"
             className="rounded-lg border border-border p-1.5 hover:bg-border/40"
           >
@@ -189,7 +189,7 @@ export function HabitsGrid({
           <span className="min-w-[160px] text-center text-sm font-medium">{rangeLabel(weekDates)}</span>
           <button
             type="button"
-            onClick={() => goToWeek(addDaysISODate(7, new Date(`${weekStart}T00:00:00`)))}
+            onClick={() => goToWeek(addDaysISODate(7, weekStart))}
             aria-label="Next week"
             className="rounded-lg border border-border p-1.5 hover:bg-border/40"
           >

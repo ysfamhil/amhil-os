@@ -5,17 +5,20 @@ import { OverviewClient } from "@/components/dashboard/overview-client";
 import { runAutomationChecks } from "@/lib/automation";
 import { getJournalSummary } from "@/lib/queries/journal";
 import { orNull } from "@/lib/safe-query";
-import { todayISODate } from "@/lib/dates";
+import { DEFAULT_TIME_ZONE, todayISODate, zonedHour } from "@/lib/dates";
+
+// One time zone for every date on this screen (a per-user preference would be read here).
+const timeZone = DEFAULT_TIME_ZONE;
 
 function greeting() {
-  const hour = new Date().getHours();
+  const hour = zonedHour(new Date(), timeZone);
   if (hour < 12) return "Good morning";
   if (hour < 18) return "Good afternoon";
   return "Good evening";
 }
 
 function fullDate() {
-  return new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  return new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone });
 }
 
 export default async function DashboardPage() {
@@ -29,35 +32,24 @@ export default async function DashboardPage() {
   }
 
   const [data, , profileRes, goalsRes, tasksRes, journal] = await Promise.all([
-    getDashboardData(supabase, user.id),
+    getDashboardData(supabase, user.id, timeZone),
     runAutomationChecks(supabase, user.id),
     supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
     supabase.from("goals").select("id,title").eq("user_id", user.id).order("title"),
     supabase.from("tasks").select("id,title").eq("user_id", user.id).order("title"),
     // Optional strip: a Journal failure must never take down the Overview page.
-    orNull("journal summary", () => getJournalSummary(supabase, user.id, todayISODate())),
+    orNull("journal summary", () => getJournalSummary(supabase, user.id, todayISODate(timeZone))),
   ]);
 
   const firstName = profileRes.data?.full_name?.trim().split(" ")[0];
 
   return (
-    <div className="mx-auto flex h-full max-w-[1560px] flex-col gap-4 lg:min-h-0">
-      <div className="shrink-0 flex items-center gap-3">
-        <span className="h-[30px] w-[5px] shrink-0 rounded-full bg-accent" />
-        <div>
-          <h1 className="text-[32px] font-extrabold leading-none tracking-[-0.03em]">Overview</h1>
-          <p className="mt-1.5 font-mono text-[12px] text-t6">
-            {greeting()}{firstName ? `, ${firstName}` : ""} · {fullDate()}
-          </p>
-        </div>
-      </div>
-
-      <OverviewClient
-        data={data}
-        goalOptions={goalsRes.data ?? []}
-        taskOptions={tasksRes.data ?? []}
-        journal={journal}
-      />
-    </div>
+    <OverviewClient
+      data={data}
+      goalOptions={goalsRes.data ?? []}
+      taskOptions={tasksRes.data ?? []}
+      journal={journal}
+      subtitle={`${greeting()}${firstName ? `, ${firstName}` : ""} · ${fullDate()}`}
+    />
   );
 }

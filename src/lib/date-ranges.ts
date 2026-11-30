@@ -1,5 +1,6 @@
 import {
   addDaysISODate,
+  addMonthsISODate,
   endOfMonthISODate,
   endOfQuarterISODate,
   endOfWeekISODate,
@@ -70,15 +71,13 @@ export function resolveDateRange(preset: DateRangePreset, custom?: { start: stri
     case "this_week":
       return { start: startOfWeekISODate(), end: endOfWeekISODate(), label };
     case "last_week": {
-      const lastWeekDay = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      const lastWeekDay = addDaysISODate(-7);
       return { start: startOfWeekISODate(lastWeekDay), end: endOfWeekISODate(lastWeekDay), label };
     }
     case "this_month":
       return { start: startOfMonthISODate(), end: endOfMonthISODate(), label };
     case "last_month": {
-      const lastMonthDay = new Date();
-      lastMonthDay.setDate(1);
-      lastMonthDay.setMonth(lastMonthDay.getMonth() - 1);
+      const lastMonthDay = addMonthsISODate(-1);
       return { start: startOfMonthISODate(lastMonthDay), end: endOfMonthISODate(lastMonthDay), label };
     }
     case "this_quarter":
@@ -86,7 +85,7 @@ export function resolveDateRange(preset: DateRangePreset, custom?: { start: stri
     case "this_year":
       return { start: startOfYearISODate(), end: endOfYearISODate(), label };
     case "last_year": {
-      const lastYearDay = new Date(new Date().getFullYear() - 1, 0, 1);
+      const lastYearDay = `${Number(today.slice(0, 4)) - 1}-01-01`;
       return { start: startOfYearISODate(lastYearDay), end: endOfYearISODate(lastYearDay), label };
     }
     case "all_time":

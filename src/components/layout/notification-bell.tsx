@@ -48,7 +48,7 @@ export function NotificationBell({ notifications, unreadCount }: { notifications
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden="true" />
-          <div className="absolute right-0 z-50 mt-2 w-80 rounded-xl border border-border bg-surface p-2 shadow-2xl">
+          <div className="fixed inset-x-3 top-14 z-50 rounded-xl border border-border bg-modal p-2 shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80">
             <div className="flex items-center justify-between px-2 py-1">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted">Notifications</p>
               {unreadCount > 0 && (

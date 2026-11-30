@@ -13,7 +13,18 @@ function initials(name: string | null, email: string | null) {
   return source.slice(0, 2).toUpperCase() || "?";
 }
 
-export function ProfileMenu({ fullName, email, avatarUrl }: { fullName: string | null; email: string | null; avatarUrl: string | null }) {
+export function ProfileMenu({
+  fullName,
+  email,
+  avatarUrl,
+  placement = "below",
+}: {
+  fullName: string | null;
+  email: string | null;
+  avatarUrl: string | null;
+  /** "rail": the button sits at the bottom of the icon rail, so the menu opens beside it. */
+  placement?: "below" | "rail";
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -40,7 +51,7 @@ export function ProfileMenu({ fullName, email, avatarUrl }: { fullName: string |
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label="Profile menu"
-        className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-accent text-[11px] font-semibold text-accent-foreground"
+        className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-accent text-[11px] font-semibold text-accent-foreground"
       >
         {avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- user-supplied external URL, not a local/optimizable asset
@@ -51,7 +62,7 @@ export function ProfileMenu({ fullName, email, avatarUrl }: { fullName: string |
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-line bg-surface p-1.5 shadow-modal">
+        <div className={`absolute z-50 w-52 rounded-xl border border-line bg-modal p-1.5 shadow-modal ${placement === "rail" ? "bottom-0 left-full ml-3" : "right-0 mt-2"}`}>
           <div className="border-b border-line2 px-2.5 py-2">
             <p className="truncate text-sm font-medium">{fullName || "Account"}</p>
             {email && <p className="truncate text-xs text-muted">{email}</p>}

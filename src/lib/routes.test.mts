@@ -1,7 +1,7 @@
 // The application lives under /app; only the landing page is public at the root.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, relative } from "node:path";
 
@@ -71,22 +71,22 @@ test("auth e-mails return through the callback under /app", () => {
   assert.ok(read("app/app/signup/page.tsx").includes("emailRedirectTo: `${window.location.origin}/app/auth/callback`"));
 });
 
-test("sign-up is offered only when CAPTCHA is configured, and the protected forms send its token", async () => {
+test("the login screen always offers sign-up, and no auth form depends on a CAPTCHA", () => {
   const read = (f: string) => readFileSync(join(src, f), "utf8");
-  const config = (await import(new URL("./auth-config.ts", import.meta.url).href)) as typeof import("./auth-config");
-  assert.equal(config.CAPTCHA_SITE_KEY, "", "tests run without a key");
-  assert.equal(config.PUBLIC_SIGNUP_ENABLED, false, "closed unless a key is configured");
-  assert.match(read("lib/auth-config.ts"), /PUBLIC_SIGNUP_ENABLED: boolean = CAPTCHA_SITE_KEY !== "";/);
 
   const login = read("app/app/login/page.tsx");
-  assert.match(login, /\{PUBLIC_SIGNUP_ENABLED && \([\s\S]*href="\/app\/signup"/);
+  // Sign-up is public: the link is unconditional (Supabase's own sign-up setting decides whether it works).
+  assert.doesNotMatch(login, /PUBLIC_SIGNUP_ENABLED/);
+  assert.match(login, /Don&apos;t have an account\?[\s\S]*href="\/app\/signup"[\s\S]*Create one/);
   assert.equal(login.match(/href="\/app\/signup"/g)!.length, 1);
   const signup = read("app/app/signup/page.tsx");
   assert.match(signup, /admin will still need to approve/);
+
+  // Turnstile was removed: nothing renders a widget, sends a token or waits for one before submitting.
+  assert.ok(!existsSync(join(src, "components/auth/captcha.tsx")), "the CAPTCHA component is gone");
+  assert.doesNotMatch(read("lib/auth-config.ts"), /CAPTCHA|TURNSTILE/i);
   for (const page of [login, signup, read("app/app/forgot-password/page.tsx")]) {
-    assert.match(page, /captchaToken: captcha\.token/);
-    assert.match(page, /<Captcha \{\.\.\.captcha\.widget\} \/>/);
-    assert.match(page, /disabled=\{loading \|\| captcha\.waiting\}/);
-    assert.match(page, /captcha\.reset\(\);/);
+    assert.doesNotMatch(page, /captcha|turnstile/i);
+    assert.match(page, /disabled=\{loading\}/);
   }
 });

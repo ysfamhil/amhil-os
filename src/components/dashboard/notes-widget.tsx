@@ -1,75 +1,64 @@
 "use client";
 
-import { NoteHtml } from "@/components/notes/note-html";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Plus } from "lucide-react";
+import { NoteHtml } from "@/components/notes/note-html";
 import { Badge } from "@/components/ui/badge";
-import { WidgetShell, WidgetAddButton } from "./widget-shell";
+import { Panel, PanelLink, outlineButton } from "./panel";
 import type { DashboardData } from "@/lib/dashboard";
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return new Date(iso).toLocaleDateString("en-GB", { month: "short", day: "numeric" });
 }
 
-export function NotesWidget({ data, onAddNote }: { data: DashboardData; onAddNote: () => void }) {
+export function NotesWidget({ data, onAddNote, className }: { data: DashboardData; onAddNote: () => void; className?: string }) {
   const router = useRouter();
   const notes = data.notes.recent;
 
   return (
-    <WidgetShell
-      title="Notes"
-      action={
-        <div className="flex items-center gap-1">
-          <Link href="/app/notes" className="rounded-lg px-2 py-1 text-[11px] font-semibold text-t6 hover:bg-surface2 hover:text-t3">
-            View all
-          </Link>
-          <WidgetAddButton onClick={onAddNote} label="Note" domain="notes" />
-        </div>
+    <Panel
+      id="notes"
+      title="Recent notes"
+      className={className}
+      actions={
+        <>
+          <PanelLink href="/app/notes">All notes</PanelLink>
+          <button type="button" onClick={onAddNote} className={outlineButton}>
+            <Plus size={14} /> Note
+          </button>
+        </>
       }
-      domain="notes"
-      className="h-full"
-      bodyClassName="px-[16px] py-[13px]"
     >
       {notes.length === 0 ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-[12.5px] text-t6">No notes yet.</p>
-          <button type="button" onClick={onAddNote} className="text-[12px] font-bold" style={{ color: "var(--domain-notes)" }}>
-            + Add a note
-          </button>
-        </div>
+        <p className="rounded-[12px] bg-surface2 p-4 text-[13.5px] text-t5">No notes yet.</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="border-t border-line">
           {notes.map((note) => (
-            <li key={note.id}>
-              <button
-                type="button"
-                onClick={() => router.push(`/app/notes?q=${encodeURIComponent(note.title)}`)}
-                className="min-w-0 w-full text-left"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold">{note.title}</span>
-                  <span className="shrink-0 font-mono text-[10px] text-t7">{formatDate(note.created_at)}</span>
-                </div>
+            <li key={note.id} className="border-b border-line2 last:border-b-0">
+              <button type="button" onClick={() => router.push(`/app/notes?q=${encodeURIComponent(note.title)}`)} className="w-full min-w-0 py-2.5 text-left">
+                <span className="flex items-start justify-between gap-3">
+                  <span className="min-w-0 text-[13.5px] font-medium [overflow-wrap:anywhere]">{note.title}</span>
+                  <span className="shrink-0 text-[12px] text-t6">{formatDate(note.created_at)}</span>
+                </span>
                 {note.content && (
+                  // A two-line preview; the whole note opens on click.
                   <NoteHtml
-                    className="mt-0.5 line-clamp-2 text-[11.5px] text-t6 [&_ol]:list-decimal [&_ol]:pl-4 [&_ul]:list-disc [&_ul]:pl-4"
+                    className="mt-0.5 line-clamp-2 text-[12.5px] text-t6 [overflow-wrap:anywhere] [&_ol]:list-decimal [&_ol]:pl-4 [&_ul]:list-disc [&_ul]:pl-4"
                     content={note.content}
                   />
                 )}
                 {note.tags.length > 0 && (
-                  <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                  <span className="mt-1.5 flex flex-wrap items-center gap-1">
                     {note.tags.map((tag) => (
-                      <Badge key={tag} tone="notes">
-                        #{tag}
-                      </Badge>
+                      <Badge key={tag}>#{tag}</Badge>
                     ))}
-                  </div>
+                  </span>
                 )}
               </button>
             </li>
           ))}
         </ul>
       )}
-    </WidgetShell>
+    </Panel>
   );
 }

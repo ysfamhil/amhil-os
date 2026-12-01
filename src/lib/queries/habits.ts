@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { todayISODate } from "@/lib/dates";
+import { DEFAULT_TIME_ZONE, addDaysISODate, startOfMonthISODate, startOfYearISODate, todayISODate, zonedDate } from "@/lib/dates";
+import { habitCheckIns, percentOf } from "@/lib/dashboard-rules";
 import type { Database, Habit } from "@/types/database";
 
 /**
@@ -10,7 +11,7 @@ import type { Database, Habit } from "@/types/database";
  * spec explicitly asks to avoid. `frequency`/`target` still drive validation
  * and are available for a future, more elaborate scheduler if ever needed.
  */
-export function computeStreaks(sortedDatesDesc: string[]): { current: number; best: number } {
+export function computeStreaks(sortedDatesDesc: string[], todayISO = todayISODate()): { current: number; best: number } {
   if (sortedDatesDesc.length === 0) return { current: 0, best: 0 };
 
   const dates = [...new Set(sortedDatesDesc)].sort().reverse();
@@ -29,7 +30,7 @@ export function computeStreaks(sortedDatesDesc: string[]): { current: number; be
   }
   best = Math.max(best, run);
 
-  const today = toDay(todayISODate());
+  const today = toDay(todayISO);
   const mostRecent = toDay(dates[0]);
   let current = 0;
   if (mostRecent === today || mostRecent === today - 1) {
@@ -43,22 +44,9 @@ export function computeStreaks(sortedDatesDesc: string[]): { current: number; be
   return { current, best };
 }
 
-export function consistency(dates: Set<string>, windowStartISO: string, windowEndISO: string): number {
-  const dayMs = 24 * 60 * 60 * 1000;
-  const start = Date.parse(`${windowStartISO}T00:00:00Z`);
-  const end = Date.parse(`${windowEndISO}T00:00:00Z`);
-  const totalDays = Math.floor((end - start) / dayMs) + 1;
-  if (totalDays <= 0) return 0;
-
-  let completed = 0;
-  for (const d of dates) {
-    const t = Date.parse(`${d}T00:00:00Z`);
-    if (t >= start && t <= end) completed += 1;
-  }
-  return Math.round((completed / totalDays) * 100);
-}
-
 export interface HabitWithStats extends Habit {
+  /** The calendar date the habit was created, in the time zone: nothing before it counts. */
+  startDate: string;
   completedToday: boolean;
   currentStreak: number;
   bestStreak: number;
@@ -73,7 +61,7 @@ export interface HabitWithStats extends Habit {
 export async function getHabits(
   supabase: SupabaseClient<Database>,
   userId: string,
-  opts?: { activeOnly?: boolean; weekDates?: string[] }
+  opts?: { activeOnly?: boolean; weekDates?: string[]; timeZone?: string }
 ): Promise<HabitWithStats[]> {
   let query = supabase.from("habits").select("*").eq("user_id", userId);
   if (opts?.activeOnly) query = query.eq("is_active", true);
@@ -93,30 +81,36 @@ export async function getHabits(
 
   const completionList = (completions ?? []) as { habit_id: string; date: string; is_completed: boolean }[];
 
-  const today = todayISODate();
-  const d = new Date();
-  const yearStart = `${d.getFullYear()}-01-01`;
-  const monthStart = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
-  const weekAgo = new Date(d.getTime() - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const timeZone = opts?.timeZone ?? DEFAULT_TIME_ZONE;
+  const today = todayISODate(timeZone);
+  const yearStart = startOfYearISODate(today);
+  const monthStart = startOfMonthISODate(today);
+  const weekStart = addDaysISODate(-6, today); // the last 7 days including today
 
   return habits.map((habit) => {
-    const dates = completionList.filter((c) => c.habit_id === habit.id).map((c) => c.date);
-    const dateSet = new Set(dates);
-    const { current, best } = computeStreaks(dates);
-
-    const createdDate = habit.created_at.slice(0, 10);
-    const completionRateStart = createdDate > yearStart ? createdDate : yearStart;
+    const startDate = zonedDate(new Date(habit.created_at), timeZone);
+    const allDates = completionList.filter((c) => c.habit_id === habit.id).map((c) => c.date);
+    // Check-ins dated before the habit existed are kept (the grid shows them, muted) but never counted.
+    const dates = allDates.filter((date) => date >= startDate);
+    const allSet = new Set(allDates);
+    const { current, best } = computeStreaks(dates, today);
+    const schedule = { frequency: habit.frequency, target: habit.target, startDate };
+    const rate = (from: string) => {
+      const { done, possible } = habitCheckIns(schedule, dates, from, today);
+      return percentOf(done, possible);
+    };
 
     return {
       ...habit,
-      completedToday: dateSet.has(today),
+      startDate,
+      completedToday: allSet.has(today),
       currentStreak: current,
       bestStreak: best,
-      weeklyConsistency: consistency(dateSet, weekAgo, today),
-      monthlyConsistency: consistency(dateSet, monthStart, today),
-      yearlyConsistency: consistency(dateSet, yearStart, today),
-      completionRate: consistency(dateSet, completionRateStart, today),
-      weekCompletions: Object.fromEntries((opts?.weekDates ?? []).map((date) => [date, dateSet.has(date)])),
+      weeklyConsistency: rate(weekStart),
+      monthlyConsistency: rate(monthStart),
+      yearlyConsistency: rate(yearStart),
+      completionRate: rate(startDate),
+      weekCompletions: Object.fromEntries((opts?.weekDates ?? []).map((date) => [date, allSet.has(date)])),
     };
   });
 }

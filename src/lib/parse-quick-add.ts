@@ -1,4 +1,4 @@
-import { addDaysISODate, todayISODate, tomorrowISODate } from "@/lib/dates";
+import { addDaysISODate, todayISODate, tomorrowISODate, weekdayOf } from "@/lib/dates";
 import type { TaskPriority } from "@/types/database";
 
 export interface ParsedQuickAdd {
@@ -20,10 +20,9 @@ const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "frida
 
 function resolveWeekday(name: string): string {
   const target = WEEKDAYS.indexOf(name);
-  const now = new Date();
-  const current = now.getDay();
-  const delta = (target - current + 7) % 7;
-  return addDaysISODate(delta, now);
+  const today = todayISODate();
+  const delta = (target - weekdayOf(today) + 7) % 7;
+  return addDaysISODate(delta, today);
 }
 
 /**

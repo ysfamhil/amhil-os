@@ -33,12 +33,17 @@ export function DashboardTaskCheckbox({
       onClick={markDone}
       disabled={pending || completed}
       aria-label={completed ? "Task done" : "Mark task done"}
-      className={clsx(
-        "flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-[4px] border transition-colors disabled:opacity-100",
-        completed ? "border-accent bg-accent" : "border-line4 hover:border-accent"
-      )}
+      className="group/check flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
     >
-      {completed && <Check size={11} strokeWidth={3} className="text-on-accent" />}
+      <span
+        className={clsx(
+          "flex h-[18px] w-[18px] items-center justify-center rounded-[6px] border transition-colors",
+          completed ? "border-accent-ink bg-accent" : "border-line5 group-hover/check:border-accent-ink group-hover/check:bg-a16"
+        )}
+        style={completed ? { borderColor: "var(--accent-ink)" } : undefined}
+      >
+        {completed && <Check size={12} strokeWidth={3} className="text-on-accent" />}
+      </span>
     </button>
   );
 }

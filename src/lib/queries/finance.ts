@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { startOfMonthISODate } from "@/lib/dates";
+import { DEFAULT_TIME_ZONE, todayISODate } from "@/lib/dates";
+import { monthKeys, sumByMonth } from "@/lib/dashboard-rules";
 import type { Database } from "@/types/database";
 
 type IncomeRow = {
@@ -66,6 +67,8 @@ export async function getFinanceOverview(
 }
 
 export interface MonthlyFinancePoint {
+  /** "YYYY-MM". */
+  key: string;
   month: string;
   revenue: number;
   expenses: number;
@@ -74,9 +77,13 @@ export interface MonthlyFinancePoint {
 export async function getMonthlyFinanceTrend(
   supabase: SupabaseClient<Database>,
   userId: string,
-  months = 6
+  months = 6,
+  timeZone = DEFAULT_TIME_ZONE
 ): Promise<MonthlyFinancePoint[]> {
-  const start = startOfMonthISODate(new Date(new Date().getFullYear(), new Date().getMonth() - (months - 1), 1));
+  // Months are bucketed by the date written on each record, so the last day of a month always counts
+  // (computing month ends through toISOString() dropped it whenever the server was ahead of UTC).
+  const keys = monthKeys(todayISODate(timeZone), months);
+  const start = `${keys[0]}-01`;
 
   const [incomeRes, expensesRes] = await Promise.all([
     supabase.from("income").select("amount,date,status").eq("user_id", userId).eq("status", "Paid").gte("date", start),
@@ -86,21 +93,13 @@ export async function getMonthlyFinanceTrend(
   const income = (incomeRes.data ?? []) as { amount: number; date: string }[];
   const expenses = (expensesRes.data ?? []) as { amount: number; date: string }[];
 
-  const points: MonthlyFinancePoint[] = [];
-  const cursor = new Date(new Date().getFullYear(), new Date().getMonth() - (months - 1), 1);
-  for (let i = 0; i < months; i++) {
-    const monthKey = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`;
-    const monthLabel = cursor.toLocaleDateString(undefined, { month: "short", year: "2-digit" });
-    const monthStart = `${monthKey}-01`;
-    const monthEnd = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).toISOString().slice(0, 10);
+  const revenue = sumByMonth(income, keys);
+  const spent = sumByMonth(expenses, keys);
 
-    points.push({
-      month: monthLabel,
-      revenue: income.filter((i) => i.date >= monthStart && i.date <= monthEnd).reduce((t, i) => t + i.amount, 0),
-      expenses: expenses.filter((e) => e.date >= monthStart && e.date <= monthEnd).reduce((t, e) => t + e.amount, 0),
-    });
-    cursor.setMonth(cursor.getMonth() + 1);
-  }
-
-  return points;
+  return keys.map((key, i) => ({
+    key,
+    month: new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1).toLocaleDateString(undefined, { month: "short", year: "2-digit" }),
+    revenue: revenue[i],
+    expenses: spent[i],
+  }));
 }

@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Link from "next/link";
-import { KeyRound } from "lucide-react";
+import { Check, KeyRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { Field, TextInput } from "@/components/ui/field";
+import { AuthAlert, AuthDetail, AuthField, AuthInput, AuthLinkButton, AuthSubmit } from "@/components/auth/auth-ui";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth-config";
 
 export function ResetPasswordForm({ userId, email }: { userId: string; email?: string | null }) {
@@ -56,43 +55,38 @@ export function ResetPasswordForm({ userId, email }: { userId: string; email?: s
 
   if (done) {
     return (
-      <AuthShell subtitle="Password updated" icon={<KeyRound size={20} />}>
-        <p className="text-center text-sm text-muted">
-          Your password has been reset. Sign in with your new password to continue.
-        </p>
-        <Link
-          href="/app/login"
-          className="mt-5 block rounded-lg bg-accent px-3 py-2 text-center text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90"
-        >
-          Back to login
-        </Link>
+      <AuthShell
+        title="Password updated"
+        icon={<Check size={20} strokeWidth={2.5} />}
+        tone="accent"
+        description="Your password has been reset. Sign in with your new password to continue."
+      >
+        <AuthLinkButton href="/app/login">Sign in</AuthLinkButton>
       </AuthShell>
     );
   }
 
   return (
-    <AuthShell subtitle="Choose a new password" icon={<KeyRound size={20} />}>
+    <AuthShell title="Choose a new password" icon={<KeyRound size={20} />} description="This replaces the password you sign in with.">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        {email && (
-          <p className="break-all text-center text-xs text-muted">
-            For <span className="font-medium text-foreground">{email}</span>
-          </p>
-        )}
-        <Field label="New password" htmlFor="password">
-          <TextInput
+        {/* Naming the account lets someone notice a reset link that is not for them. */}
+        {email && <AuthDetail label="Account">{email}</AuthDetail>}
+        <AuthField label="New password" htmlFor="password">
+          <AuthInput
             id="password"
             type="password"
             required
             minLength={MIN_PASSWORD_LENGTH}
             autoComplete="new-password"
             autoFocus
+            aria-describedby="password-rule"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-        </Field>
+        </AuthField>
 
-        <Field label="Confirm new password" htmlFor="confirm-password">
-          <TextInput
+        <AuthField label="Confirm new password" htmlFor="confirm-password">
+          <AuthInput
             id="confirm-password"
             type="password"
             required
@@ -101,17 +95,16 @@ export function ResetPasswordForm({ userId, email }: { userId: string; email?: s
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
           />
-        </Field>
+        </AuthField>
+        <p id="password-rule" className="-mt-2 text-[12px] text-t6">
+          At least {MIN_PASSWORD_LENGTH} characters.
+        </p>
 
-        {error && <p className="text-sm text-danger">{error}</p>}
+        {error && <AuthAlert>{error}</AuthAlert>}
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="mt-2 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
-        >
-          {loading ? "Saving…" : "Reset password"}
-        </button>
+        <AuthSubmit loading={loading} loadingLabel="Saving…" disabled={loading} className="mt-1">
+          Reset password
+        </AuthSubmit>
       </form>
     </AuthShell>
   );

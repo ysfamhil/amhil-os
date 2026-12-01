@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Task, TaskPriority } from "@/types/database";
-import { todayISODate } from "@/lib/dates";
+import { DEFAULT_TIME_ZONE, todayISODate, tomorrowISODate, zonedDayStartInstant } from "@/lib/dates";
+import type { TaskCounts } from "@/lib/dashboard-rules";
 
 export type TaskTab = "today" | "upcoming" | "overdue" | "completed" | "all";
 
@@ -113,6 +114,27 @@ export async function getTaskTabCounts(
     completed: completedRes.count ?? 0,
     all: allRes.count ?? 0,
   };
+}
+
+const OPEN_STATUSES = ["Backlog", "Todo", "In Progress", "Waiting"] as const;
+
+/**
+ * The counts behind "due now", "overdue" and "today's tasks" (rules in `taskSummary`), shared by the
+ * sidebar card and the Today screen so both always agree. "Today" is the calendar date in `timeZone`,
+ * and "done today" runs from that day's midnight to the next, in the same time zone.
+ */
+export async function getTaskCounts(supabase: SupabaseClient<Database>, userId: string, timeZone = DEFAULT_TIME_ZONE): Promise<TaskCounts> {
+  const today = todayISODate(timeZone);
+  const count = (res: { count: number | null }) => res.count ?? 0;
+  const open = () => supabase.from("tasks").select("id", { count: "exact", head: true }).eq("user_id", userId).in("status", [...OPEN_STATUSES]);
+  const [openRes, overdueRes, dueTodayRes, doneTodayRes] = await Promise.all([
+    open(),
+    open().lt("due_date", today),
+    open().eq("due_date", today),
+    supabase.from("tasks").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "Done")
+      .gte("completed_at", zonedDayStartInstant(today, timeZone)).lt("completed_at", zonedDayStartInstant(tomorrowISODate(timeZone), timeZone)),
+  ]);
+  return { open: count(openRes), overdue: count(overdueRes), dueToday: count(dueTodayRes), doneToday: count(doneTodayRes) };
 }
 
 export interface SubtaskProgress {

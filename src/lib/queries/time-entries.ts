@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { startOfMonthISODate, startOfWeekISODate, todayISODate } from "@/lib/dates";
+import { DEFAULT_TIME_ZONE, startOfMonthISODate, startOfWeekISODate, todayISODate } from "@/lib/dates";
 import type { Database, TimeEntry } from "@/types/database";
 
 export type TimeEntryWithRelations = TimeEntry & {
@@ -40,10 +40,10 @@ export interface TimeStats {
   byCategory: { category: string; hours: number; minutes: number }[];
 }
 
-export async function getTimeStats(supabase: SupabaseClient<Database>, userId: string): Promise<TimeStats> {
-  const today = todayISODate();
-  const weekStart = startOfWeekISODate();
-  const monthStart = startOfMonthISODate();
+export async function getTimeStats(supabase: SupabaseClient<Database>, userId: string, timeZone = DEFAULT_TIME_ZONE): Promise<TimeStats> {
+  const today = todayISODate(timeZone);
+  const weekStart = startOfWeekISODate(today);
+  const monthStart = startOfMonthISODate(today);
 
   const { data, error } = await supabase
     .from("time_entries")

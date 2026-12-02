@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Upload, Loader2, CheckCircle2 } from "lucide-react";
-import { Card, CardHeader } from "@/components/ui/card";
+import clsx from "clsx";
+import { Upload, Loader2, CheckCircle2, FileJson } from "lucide-react";
+import { tableLabel } from "@/lib/workspace-tables";
+import { primaryButton } from "./settings-ui";
 import { MAX_BACKUP_BYTES, type RestorePreview, type WorkspaceCounts } from "@/lib/workspace-backup";
 
 type RestoreResponse = {
@@ -101,17 +103,34 @@ export function DataImport() {
     }
   }
 
-  return (
-    <Card>
-      <CardHeader title="Restore" />
-      <p className="mb-3 text-sm text-muted">
-        Restore an AMHIL OS JSON backup of up to 3 MiB into an empty workspace.
-      </p>
+  const [dragging, setDragging] = useState(false);
+  const totalPreview = preview ? Object.values(preview.counts).reduce((t, n) => t + n, 0) : 0;
 
+  return (
+    <div className="flex flex-1 flex-col gap-3">
       {!file && (
-        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted hover:border-accent hover:text-accent">
-          <Upload size={16} />
-          Choose a JSON backup
+        <label
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            const dropped = e.dataTransfer.files?.[0];
+            if (dropped) void handleFile(dropped);
+          }}
+          className={clsx(
+            "relative flex flex-1 cursor-pointer flex-col items-center justify-center gap-2 rounded-[16px] border-2 border-dashed px-4 py-8 text-center transition-colors",
+            dragging ? "border-[var(--accent-ink)] bg-a08" : "border-line3 hover:border-line5 hover:bg-surface2"
+          )}
+        >
+          <span className="flex h-11 w-11 items-center justify-center rounded-[13px] bg-surface3 text-t3">
+            <Upload size={19} aria-hidden="true" />
+          </span>
+          <span className="text-[14px] font-semibold">{dragging ? "Drop the backup here" : "Drop a JSON backup, or choose a file"}</span>
+          <span className="text-[12.5px] text-t5">AMHIL OS backup · up to 3 MiB · into an empty workspace only</span>
           <input
             type="file"
             accept=".json,application/json"
@@ -125,59 +144,78 @@ export function DataImport() {
       )}
 
       {file && (
-        <div className="flex flex-col gap-3">
-          <p className="break-all text-sm">{file.name}</p>
+        <div className="flex flex-1 flex-col gap-3">
+          <div className="flex items-center gap-3 rounded-[14px] border border-line bg-surface2 px-3.5 py-2.5">
+            <FileJson size={18} className="shrink-0 text-t4" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13.5px] font-semibold">{file.name}</span>
+              <span className="block text-[12px] text-t5">{(file.size / 1024).toFixed(file.size < 10240 ? 1 : 0)} KiB</span>
+            </span>
+            <button type="button" disabled={pending} onClick={clear} className="shrink-0 text-[12.5px] font-semibold text-t4 hover:text-foreground disabled:opacity-50">
+              Choose another
+            </button>
+          </div>
+
           {pending && (
-            <p role="status" className="flex items-center gap-2 text-sm text-muted">
+            <p role="status" className="flex items-center gap-2 text-[13px] text-t5">
               <Loader2 size={14} className="animate-spin" />
-              {preview ? "Restoring…" : "Validating…"}
+              {preview ? "Restoring…" : "Checking the backup…"}
             </p>
           )}
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          {error && <p role="alert" className="text-[13px] text-red">{error}</p>}
           {outcomeUnknown && (
-            <p role="alert" lang="ar" dir="rtl" className="text-sm text-warning">{UNKNOWN_OUTCOME}</p>
+            <p role="alert" lang="ar" dir="rtl" className="text-[13px] text-amber">{UNKNOWN_OUTCOME}</p>
           )}
           {outcomeUnknown && (
             <button type="button" disabled={pending} onClick={() => void checkEligibility(file)}
-              className="self-start text-sm font-medium text-accent hover:underline disabled:opacity-50">
+              className="self-start text-[13px] font-semibold text-accent hover:underline disabled:opacity-50">
               Check workspace eligibility
             </button>
           )}
 
           {preview && !restored && (
-            <div className="rounded-lg border border-border bg-background p-3">
-              <p className="mb-2 text-sm font-medium">Version {preview.version} backup</p>
-              <ul className="mb-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-muted sm:grid-cols-3">
-                {Object.entries(preview.counts).map(([table, count]) => (
-                  <li key={table}>{count} {table.replaceAll("_", " ")}</li>
-                ))}
-              </ul>
+            <div className="flex flex-1 flex-col gap-3">
+              <p className="text-[13.5px]">
+                <b className="font-semibold">Version {preview.version} backup</b>
+                <span className="text-t5"> · {totalPreview} records would be restored</span>
+              </p>
+              <div className="max-h-56 overflow-y-auto rounded-[12px] border border-line">
+                <table className="w-full text-left text-[13px]">
+                  <thead className="sticky top-0 bg-surface2 text-[11px] uppercase tracking-[0.07em] text-t5">
+                    <tr><th scope="col" className="px-3 py-2 font-semibold">What</th><th scope="col" className="px-3 py-2 text-right font-semibold">Records</th></tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(preview.counts).filter(([, n]) => n > 0).map(([table, count]) => (
+                      <tr key={table} className="border-t border-line2"><td className="px-3 py-1.5">{tableLabel(table)}</td><td className="px-3 py-1.5 text-right tabular-nums">{count}</td></tr>
+                    ))}
+                    {totalPreview === 0 && <tr><td colSpan={2} className="px-3 py-3 text-t5">This backup holds no records.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
               {preview.omitted.length > 0 && (
-                <p className="mb-2 text-xs text-warning">Missing from this backup: {preview.omitted.join(", ")}.</p>
+                <p className="text-[12.5px] text-amber">Missing from this backup: {preview.omitted.map(tableLabel).join(", ")}.</p>
               )}
-              {preview.warnings.map((warning) => <p key={warning} className="mb-2 text-xs text-warning">{warning}</p>)}
-              {!preview.empty && <p className="mb-2 text-sm text-warning">Restore requires an empty workspace. Back up or reset existing data first.</p>}
-              <button
-                type="button"
-                onClick={handleRestore}
-                disabled={!preview.empty || pending}
-                className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-accent-foreground disabled:opacity-50"
-              >
-                Confirm restore
-              </button>
+              {preview.warnings.map((warning) => <p key={warning} className="text-[12.5px] text-amber">{warning}</p>)}
+              {!preview.empty && (
+                <p className="rounded-[12px] bg-am13 px-3 py-2 text-[13px] text-foreground">
+                  Restore only works into an empty workspace. Download a backup of what you have, then reset it below, before restoring.
+                </p>
+              )}
+              <div className="mt-auto">
+                <button type="button" onClick={handleRestore} disabled={!preview.empty || pending} className={primaryButton}>
+                  <Upload size={15} /> Confirm restore
+                </button>
+              </div>
             </div>
           )}
 
           {restored && (
-            <p role="status" className="flex items-center gap-1.5 text-sm text-success">
-              <CheckCircle2 size={14} /> Restored {Object.values(restored).reduce((total, count) => total + count, 0)} records.
+            <p role="status" className="flex items-center gap-1.5 text-[13.5px] text-green">
+              <CheckCircle2 size={15} /> Restored {Object.values(restored).reduce((total, count) => total + count, 0)} records.
             </p>
           )}
-          <button type="button" disabled={pending} onClick={clear} className="self-start text-xs font-medium text-accent hover:underline disabled:opacity-50">
-            Choose another file
-          </button>
         </div>
       )}
-    </Card>
+    </div>
   );
 }

@@ -1,63 +1,81 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { Card, CardHeader } from "@/components/ui/card";
-import { SignOutButton } from "@/components/layout/sign-out-button";
+import { DatabaseBackup, Lock, Settings } from "lucide-react";
+import { getSessionProfile } from "@/lib/auth";
+import { Panel, outlineButton } from "@/components/dashboard/panel";
+import { AdminBody, AdminHeader, AdminPage, AdminRow, RoleBadge, StatusBadge, When, fillPanel, formatDate } from "@/components/admin/admin-ui";
 import { ProfileForm } from "@/components/settings/profile-form";
+import { AppearancePicker } from "@/components/settings/appearance-picker";
+import { ChangePasswordForm } from "@/components/settings/change-password-form";
+import { SessionCard } from "@/components/settings/session-card";
+import { CopyText } from "@/components/settings/copy-text";
 
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-line2 py-2.5 text-[13.5px] last:border-b-0">
+      <dt className="shrink-0 text-t5">{label}</dt>
+      <dd className="min-w-0 text-right font-medium [overflow-wrap:anywhere]">{children}</dd>
+    </div>
+  );
+}
+
+/** Settings: Profile, Account, Appearance, Security and Session, from the signed-in account's own records. */
 export default async function SettingsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/app/login");
-  }
-
-  const { data: profile } = await supabase.from("profiles").select("full_name,avatar_url").eq("id", user.id).maybeSingle();
+  const session = await getSessionProfile();
+  if (!session) redirect("/app/login");
+  const { user, profile } = session;
+  const provider = typeof user.app_metadata?.provider === "string" ? user.app_metadata.provider : "email";
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
-        <p className="text-sm text-muted">Account and application preferences.</p>
-      </div>
+    <AdminPage>
+      <AdminHeader
+        icon={Settings}
+        title="Settings"
+        description="Your profile, account, look and sign-in."
+        actions={
+          <Link href="/app/settings/data" className={`${outlineButton} min-h-9`}>
+            <DatabaseBackup size={15} /> Data &amp; Backup
+          </Link>
+        }
+      />
+      <AdminBody>
+        <AdminRow>
+          <Panel className={fillPanel} id="profile" title="Profile" subtitle="How you appear across AMHIL OS">
+            <ProfileForm fullName={profile?.full_name ?? null} avatarUrl={profile?.avatar_url ?? null} email={user.email ?? null} />
+          </Panel>
 
-      <Card>
-        <CardHeader title="My Profile" />
-        <ProfileForm fullName={profile?.full_name ?? null} avatarUrl={profile?.avatar_url ?? null} />
-      </Card>
+          <Panel className={fillPanel} id="account" title="Account" subtitle="From your sign-in record">
+            <dl>
+              <Row label="Email">
+                <span className="block">{user.email ?? "—"}</span>
+                <span className="mt-0.5 inline-flex items-center gap-1 text-[11.5px] font-normal text-t6">
+                  <Lock size={11} aria-hidden="true" /> Can&apos;t be changed here
+                </span>
+              </Row>
+              <Row label="Member since">{formatDate(user.created_at)}</Row>
+              <Row label="Role">{profile ? <RoleBadge role={profile.role} /> : "—"}</Row>
+              <Row label="Status">{profile ? <StatusBadge status={profile.status} /> : "—"}</Row>
+              <Row label="Last sign-in"><When iso={user.last_sign_in_at ?? null} /></Row>
+              <Row label="Sign-in method">{provider === "email" ? "Email and password" : provider.charAt(0).toUpperCase() + provider.slice(1)}</Row>
+              <Row label="User ID"><CopyText value={user.id} label="user ID" /></Row>
+            </dl>
+            <p className="mt-auto pt-3 text-[12px] text-t6">Email changes are switched off for security. Ask the owner if your address needs to change.</p>
+          </Panel>
+        </AdminRow>
 
-      <Card>
-        <CardHeader title="Account" />
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <dt className="text-xs text-muted">Email</dt>
-            <dd className="mt-1 text-sm font-medium">{user.email}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted">Member since</dt>
-            <dd className="mt-1 text-sm font-medium">
-              {new Date(user.created_at).toLocaleDateString()}
-            </dd>
-          </div>
-        </dl>
-        <div className="mt-6 border-t border-border pt-4">
-          <SignOutButton />
-        </div>
-      </Card>
+        <Panel id="appearance" title="Appearance" subtitle="Saved in this browser. System follows your device's light or dark setting.">
+          <AppearancePicker />
+        </Panel>
 
-      <Card>
-        <CardHeader title="Data & Backup" />
-        <p className="mb-3 text-sm text-muted">Export your data as CSV or a full JSON backup, or restore from one.</p>
-        <Link
-          href="/app/settings/data"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-foreground hover:opacity-90"
-        >
-          Open Data & Backup →
-        </Link>
-      </Card>
-    </div>
+        <AdminRow fill>
+          <Panel className={fillPanel} id="security" title="Security" subtitle="Change your password. You'll need the current one.">
+            <ChangePasswordForm />
+          </Panel>
+          <Panel className={fillPanel} id="session" title="Session" subtitle="Where you're signed in">
+            <SessionCard />
+          </Panel>
+        </AdminRow>
+      </AdminBody>
+    </AdminPage>
   );
 }

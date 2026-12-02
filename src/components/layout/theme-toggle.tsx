@@ -7,15 +7,19 @@ export function ThemeToggle() {
   const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of DOM state set by the pre-hydration theme script
-    setIsDark(document.documentElement.classList.contains("dark"));
+    const read = () => setIsDark(document.documentElement.classList.contains("dark"));
+    read(); // the class the pre-hydration theme script set
+    // Settings → Appearance changes the theme too; keep this icon in step with it.
+    window.addEventListener("amhil-theme-change", read);
+    return () => window.removeEventListener("amhil-theme-change", read);
   }, []);
 
   function toggle() {
-    const next = !isDark;
+    const next = !document.documentElement.classList.contains("dark");
     setIsDark(next);
     document.documentElement.classList.toggle("dark", next);
     localStorage.setItem("amhil-theme", next ? "dark" : "light");
+    window.dispatchEvent(new Event("amhil-theme-change"));
   }
 
   return (

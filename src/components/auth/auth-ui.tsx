@@ -2,17 +2,20 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react
 import Link from "next/link";
 import clsx from "clsx";
 import { AlertCircle, ArrowLeft, Info, Loader2 } from "lucide-react";
+import landing from "@/components/landing/landing.module.css";
+import { PasswordInput } from "./password-input";
 
 /*
- * Form pieces for the screens in AuthShell only. They are separate from the app-wide Field/TextInput
- * (src/components/ui/field.tsx) on purpose, so restyling sign-in never changes the forms inside the app.
+ * Form pieces for the screens in AuthShell only, in the landing page's style: dark glass fields, lime pill
+ * buttons. They are separate from the app-wide Field/TextInput (src/components/ui/field.tsx) on purpose, so
+ * restyling sign-in never changes the forms inside the app.
  */
 
 export function AuthField({ label, htmlFor, aside, children }: { label: string; htmlFor: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={htmlFor} className="text-[13px] font-medium text-t3">
+        <label htmlFor={htmlFor} className="text-[13px] font-medium text-[var(--ink-2)]">
           {label}
         </label>
         {aside}
@@ -23,12 +26,16 @@ export function AuthField({ label, htmlFor, aside, children }: { label: string; 
 }
 
 export function AuthInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  // Password fields get an eye button to show what was typed (a small client component).
+  const Field = props.type === "password" ? PasswordInput : "input";
   return (
-    <input
+    <Field
       {...props}
       className={clsx(
-        "h-11 w-full min-w-0 rounded-[12px] border border-line3 bg-background px-3.5 text-[14px] text-foreground outline-none transition-[border-color,box-shadow]",
-        "placeholder:text-t7 hover:border-line4 focus:border-[var(--accent-ink)] focus:ring-4 focus:ring-[var(--a16)]",
+        "h-12 w-full min-w-0 rounded-[14px] border border-[var(--hair-2)] bg-[var(--field)] px-4 text-[14.5px] text-foreground caret-[var(--lime-focus)] outline-none transition-[border-color,box-shadow,background-color]",
+        "placeholder:text-t7 hover:border-[var(--hair-3)] focus:border-[var(--lime-focus)] focus:ring-4 focus:ring-[var(--lime-ring)]",
+        // Browsers paint saved logins light blue; keep the field dark and the text readable.
+        "autofill:shadow-[inset_0_0_0_1000px_var(--surface)] autofill:[-webkit-text-fill-color:var(--foreground)]",
         "disabled:cursor-not-allowed disabled:opacity-60",
         className
       )}
@@ -36,15 +43,17 @@ export function AuthInput({ className, ...props }: InputHTMLAttributes<HTMLInput
   );
 }
 
-/** Lime fill with dark ink, as the app's New button; a primary action on every auth screen. */
-export const authPrimary =
-  "inline-flex h-11 w-full items-center justify-center gap-2 rounded-[12px] bg-accent px-4 text-[14px] font-semibold text-on-accent transition-colors hover:bg-accent-hi focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+/** The landing page's lime pill, with its passing sheen; the primary action on every auth screen. */
+export const authPrimary = clsx(
+  landing.sheen,
+  "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--lime)] px-5 text-[15px] font-semibold text-[var(--on-lime)] shadow-[0_8px_30px_-10px_rgba(225,252,102,0.55)] transition-[background-color,transform,box-shadow] hover:-translate-y-0.5 hover:bg-[var(--lime-hi)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lime-focus)] disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
+);
 
-/** An outlined button, as the app's secondary actions. */
+/** The landing page's outlined pill. */
 export const authSecondary =
-  "inline-flex h-11 w-full items-center justify-center gap-2 rounded-[12px] border border-line3 bg-surface px-4 text-[14px] font-semibold text-t2 transition-colors hover:bg-surface2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2";
+  "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[var(--hair-2)] bg-[var(--glass)] px-5 text-[15px] font-semibold text-foreground transition-[background-color,border-color,transform] hover:-translate-y-0.5 hover:border-[var(--hair-3)] hover:bg-[var(--glass-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lime-focus)]";
 
-export const authTextLink = "font-semibold text-foreground underline-offset-4 hover:underline";
+export const authTextLink = "font-semibold text-foreground underline-offset-4 hover:text-[var(--lime-line)] hover:underline";
 
 /** The submit button. While `loading` it shows a spinner and `loadingLabel`, and is announced as busy. */
 export function AuthSubmit({
@@ -56,8 +65,8 @@ export function AuthSubmit({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean; loadingLabel: string }) {
   return (
     <button type="submit" aria-busy={loading || undefined} {...props} className={clsx(authPrimary, className)}>
-      {loading && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
-      {loading ? loadingLabel : children}
+      {loading && <Loader2 size={16} className="relative z-10 animate-spin" aria-hidden="true" />}
+      <span className="relative z-10 inline-flex items-center gap-2">{loading ? loadingLabel : children}</span>
     </button>
   );
 }
@@ -85,10 +94,10 @@ export function AuthAlert({ tone = "error", children }: { tone?: "error" | "info
     <div
       role={tone === "error" ? "alert" : "status"}
       className={clsx(
-        "flex items-start gap-2.5 rounded-[12px] border px-3.5 py-3 text-[13px] leading-snug",
+        "flex items-start gap-2.5 rounded-[14px] border px-3.5 py-3 text-[13px] leading-snug",
         tone === "error"
-          ? "border-[color-mix(in_srgb,var(--red)_28%,transparent)] bg-r13 text-foreground"
-          : "border-line bg-surface2 text-t3"
+          ? "border-[color-mix(in_srgb,var(--red)_32%,transparent)] bg-r13 text-foreground"
+          : "border-[var(--hair-2)] bg-[var(--glass)] text-[var(--ink-2)]"
       )}
     >
       <Icon size={16} className={clsx("mt-px shrink-0", tone === "error" ? "text-red" : "text-t5")} aria-hidden="true" />
@@ -100,7 +109,7 @@ export function AuthAlert({ tone = "error", children }: { tone?: "error" | "info
 /** A labelled value inside the card, such as the account a reset is for. */
 export function AuthDetail({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="rounded-[12px] bg-surface2 px-3.5 py-2.5">
+    <div className="rounded-[14px] border border-[var(--hair-2)] bg-[var(--glass)] px-3.5 py-2.5">
       <p className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-t6">{label}</p>
       <p className="mt-0.5 text-[13.5px] font-medium [overflow-wrap:anywhere]">{children}</p>
     </div>

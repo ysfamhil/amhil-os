@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import clsx from "clsx";
-import { ArrowRight, LogIn, Sparkles, UserPlus } from "lucide-react";
+import { ArrowRight, LogIn, UserPlus } from "lucide-react";
 import todayScreenshot from "@/components/landing/today-screenshot.png";
 import styles from "@/components/landing/landing.module.css";
 
@@ -83,7 +83,6 @@ export default function LandingPage() {
                 "group inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--lime)] px-6 text-[15px] font-semibold text-[#0a0a0c] shadow-[0_8px_30px_-8px_rgba(225,252,102,0.55)] transition-[background-color,transform,box-shadow] hover:-translate-y-0.5 hover:bg-[var(--lime-hi)] hover:shadow-[0_12px_36px_-8px_rgba(225,252,102,0.7)] focus-visible:outline-[var(--lime)]"
               )}
             >
-              <Sparkles size={16} strokeWidth={2.25} aria-hidden="true" className="relative z-10" />
               Create your workspace
               <ArrowRight size={16} strokeWidth={2.25} aria-hidden="true" className="relative z-10 transition-transform group-hover:translate-x-0.5" />
             </Link>

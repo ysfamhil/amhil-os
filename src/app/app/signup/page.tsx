@@ -99,6 +99,7 @@ export default function SignupPage() {
             type="text"
             required
             autoComplete="name"
+            placeholder="Your full name"
             autoFocus
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}

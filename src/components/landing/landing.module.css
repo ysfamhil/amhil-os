@@ -1,22 +1,64 @@
 /*
- * Landing page only: dark in both app themes (the app's own dark surfaces and text colours), with the lime
- * accent. --paper is the page colour and --ink the text colour. All motion is CSS; with reduced motion the
- * page shows its final state at once.
+ * Landing page and account screens. Light and dark follow the app's theme (the `dark` class on <html>, set
+ * from the visitor's choice or their system). --paper is the page colour and --ink the text colour; the other
+ * tokens keep every surface readable in both. All motion is CSS; with reduced motion the page shows its final
+ * state at once.
  */
 .page {
+  --paper: #f5f4ee;
+  --ink: #131416;
+  --ink-2: #3b3e38;
+  --ink-3: #63665e;
+  --hair: rgba(19, 20, 22, 0.1);
+  --hair-2: rgba(19, 20, 22, 0.16);
+  --hair-3: rgba(19, 20, 22, 0.26);
+  --glass: rgba(255, 255, 255, 0.6);
+  --glass-2: rgba(255, 255, 255, 0.92);
+  --field: #ffffff;
+  --grid-line: rgba(19, 20, 22, 0.05);
+  --glow-a: rgba(196, 230, 50, 0.32);
+  --glow-b: rgba(90, 190, 160, 0.12);
+  --glow-c: rgba(196, 230, 50, 0.2);
+  --halo: rgba(186, 222, 40, 0.38);
+  --card-shadow: 0 24px 60px -28px rgba(20, 22, 26, 0.28);
+  --shot-shadow: 0 -10px 60px -20px rgba(120, 150, 20, 0.35);
+  --lime: #e1fc66;
+  --lime-hi: #d3f044;
+  /* Lime that has to read as a line or an outline on the page, not as a fill. */
+  --lime-line: #9dbb14;
+  --lime-focus: #7f9c14;
+  --lime-ring: rgba(146, 174, 20, 0.22);
+  --on-lime: #0a0a0c;
+  --ease: cubic-bezier(0.2, 0.75, 0.2, 1);
+  color-scheme: light;
+  background: var(--paper);
+  color: var(--ink);
+  position: relative;
+  isolation: isolate;
+}
+:global(.dark) .page {
   --paper: #0a0a0c;
   --ink: #f1f2ea;
   --ink-2: #d3d5cc;
   --ink-3: #9a9d93;
   --hair: rgba(255, 255, 255, 0.09);
-  --lime: #e1fc66;
+  --hair-2: rgba(255, 255, 255, 0.15);
+  --hair-3: rgba(255, 255, 255, 0.25);
+  --glass: rgba(255, 255, 255, 0.035);
+  --glass-2: rgba(255, 255, 255, 0.07);
+  --field: rgba(255, 255, 255, 0.04);
+  --grid-line: rgba(255, 255, 255, 0.04);
+  --glow-a: rgba(225, 252, 102, 0.16);
+  --glow-b: rgba(110, 231, 183, 0.08);
+  --glow-c: rgba(225, 252, 102, 0.09);
+  --halo: rgba(225, 252, 102, 0.28);
+  --card-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.9);
+  --shot-shadow: 0 -10px 60px -20px rgba(225, 252, 102, 0.25);
   --lime-hi: #eeff8c;
-  --ease: cubic-bezier(0.2, 0.75, 0.2, 1);
+  --lime-line: #e1fc66;
+  --lime-focus: #e1fc66;
+  --lime-ring: rgba(225, 252, 102, 0.14);
   color-scheme: dark;
-  background: var(--paper);
-  color: var(--ink);
-  position: relative;
-  isolation: isolate;
 }
 
 /* Backdrop: a faint grid that drifts, and pools of lime light that wander slowly. */
@@ -32,8 +74,8 @@
   position: absolute;
   inset: -64px;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 64px 64px;
   mask-image: radial-gradient(ellipse 70% 55% at 50% 30%, #000 20%, transparent 75%);
   animation: grid 24s linear infinite;
@@ -49,7 +91,7 @@
   left: 50%;
   top: -28vmax;
   margin-left: -31vmax;
-  background: radial-gradient(closest-side, rgba(225, 252, 102, 0.16), transparent);
+  background: radial-gradient(closest-side, var(--glow-a), transparent);
   animation: driftA 18s var(--ease) infinite alternate;
 }
 .blobB {
@@ -57,7 +99,7 @@
   height: 44vmax;
   left: -14vmax;
   top: 30%;
-  background: radial-gradient(closest-side, rgba(110, 231, 183, 0.08), transparent);
+  background: radial-gradient(closest-side, var(--glow-b), transparent);
   animation: driftB 23s ease-in-out infinite alternate;
 }
 .blobC {
@@ -65,7 +107,7 @@
   height: 40vmax;
   right: -12vmax;
   top: 18%;
-  background: radial-gradient(closest-side, rgba(225, 252, 102, 0.09), transparent);
+  background: radial-gradient(closest-side, var(--glow-c), transparent);
   animation: driftC 27s ease-in-out infinite alternate;
 }
 @keyframes grid {
@@ -149,7 +191,7 @@
   height: 70%;
   z-index: -1;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(225, 252, 102, 0.28), transparent);
+  background: radial-gradient(closest-side, var(--halo), transparent);
   filter: blur(24px);
   animation: breathe 7s ease-in-out infinite alternate;
 }

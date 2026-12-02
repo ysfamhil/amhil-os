@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import clsx from "clsx";
 import { ArrowRight, LogIn, UserPlus } from "lucide-react";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import todayScreenshot from "@/components/landing/today-screenshot.png";
 import styles from "@/components/landing/landing.module.css";
 
@@ -30,19 +31,20 @@ export default function LandingPage() {
 
       <header className={clsx(styles.drop, "shrink-0")}>
         <div className="mx-auto flex h-14 w-full max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6 md:h-16">
-          <Link href="/" className="-m-1 flex items-center gap-2.5 rounded-[12px] p-1 text-[16px] font-semibold tracking-[-0.02em] focus-visible:outline-[var(--lime)]">
+          <Link href="/" className="-m-1 flex items-center gap-2.5 rounded-[12px] p-1 text-[16px] font-semibold tracking-[-0.02em] focus-visible:outline-[var(--lime-focus)]">
             {/* eslint-disable-next-line @next/next/no-img-element -- the app's own mark */}
             <img src="/apple-icon.png" alt="" width={30} height={30} className="rounded-[9px]" />
             AMHIL OS
           </Link>
           <nav aria-label="Account" className="flex items-center gap-1.5 sm:gap-3">
-            <Link href="/app/login" className="inline-flex items-center gap-2 rounded-[10px] px-3 py-2 text-[14.5px] font-medium text-[var(--ink-2)] transition-colors hover:text-[var(--ink)] focus-visible:outline-[var(--lime)]">
+            <ThemeToggle />
+            <Link href="/app/login" className="inline-flex items-center gap-2 rounded-[10px] px-3 py-2 text-[14.5px] font-medium text-[var(--ink-2)] transition-colors hover:text-[var(--ink)] focus-visible:outline-[var(--lime-focus)]">
               <LogIn size={16} aria-hidden="true" />
               Sign in
             </Link>
             <Link
               href="/app/signup"
-              className="hidden h-10 items-center gap-2 rounded-full bg-[var(--lime)] px-5 text-[14.5px] font-semibold text-[#0a0a0c] transition-[background-color,transform] hover:-translate-y-px hover:bg-[var(--lime-hi)] focus-visible:outline-[var(--lime)] sm:inline-flex"
+              className="hidden h-10 items-center gap-2 rounded-full bg-[var(--lime)] px-5 text-[14.5px] font-semibold text-[var(--on-lime)] transition-[background-color,transform] hover:-translate-y-px hover:bg-[var(--lime-hi)] focus-visible:outline-[var(--lime-focus)] sm:inline-flex"
             >
               <UserPlus size={16} strokeWidth={2.25} aria-hidden="true" />
               Create account
@@ -65,7 +67,7 @@ export default function LandingPage() {
             </span>{" "}
             <span className={clsx(styles.reveal, "relative inline-block whitespace-nowrap")} style={delay(280)}>
               operated
-              <span aria-hidden="true" className={clsx(styles.mark, "absolute inset-x-[0.02em] -bottom-[0.03em] h-[0.06em] rounded-full bg-[var(--lime)]")} />.
+              <span aria-hidden="true" className={clsx(styles.mark, "absolute inset-x-[0.02em] -bottom-[0.03em] h-[0.06em] rounded-full bg-[var(--lime-line)]")} />.
             </span>
           </h1>
           <p
@@ -80,7 +82,7 @@ export default function LandingPage() {
               href="/app/signup"
               className={clsx(
                 styles.sheen,
-                "group inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--lime)] px-6 text-[15px] font-semibold text-[#0a0a0c] shadow-[0_8px_30px_-8px_rgba(225,252,102,0.55)] transition-[background-color,transform,box-shadow] hover:-translate-y-0.5 hover:bg-[var(--lime-hi)] hover:shadow-[0_12px_36px_-8px_rgba(225,252,102,0.7)] focus-visible:outline-[var(--lime)]"
+                "group inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--lime)] px-6 text-[15px] font-semibold text-[var(--on-lime)] shadow-[0_8px_30px_-8px_rgba(225,252,102,0.55)] transition-[background-color,transform,box-shadow] hover:-translate-y-0.5 hover:bg-[var(--lime-hi)] hover:shadow-[0_12px_36px_-8px_rgba(225,252,102,0.7)] focus-visible:outline-[var(--lime-focus)]"
               )}
             >
               Create your workspace
@@ -88,7 +90,7 @@ export default function LandingPage() {
             </Link>
             <Link
               href="/app/login"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.03] px-6 text-[15px] font-semibold backdrop-blur transition-[background-color,border-color,transform] hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.07] focus-visible:outline-[var(--lime)]"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[var(--hair-2)] bg-[var(--glass)] px-6 text-[15px] font-semibold backdrop-blur transition-[background-color,border-color,transform] hover:-translate-y-0.5 hover:border-[var(--hair-3)] hover:bg-[var(--glass-2)] focus-visible:outline-[var(--lime-focus)]"
             >
               <LogIn size={16} aria-hidden="true" />
               Sign in
@@ -107,7 +109,7 @@ export default function LandingPage() {
             <div
               className={clsx(
                 styles.fade,
-                "relative aspect-[2314/1516] w-full overflow-hidden rounded-t-[14px] border border-b-0 border-white/12 bg-[#101113] shadow-[0_-10px_60px_-20px_rgba(225,252,102,0.25)] md:max-h-[100cqh] md:rounded-t-[18px]"
+                "relative aspect-[2314/1516] w-full overflow-hidden rounded-t-[14px] border border-b-0 border-[var(--hair-2)] bg-[#101113] shadow-[var(--shot-shadow)] md:max-h-[100cqh] md:rounded-t-[18px]"
               )}
             >
               <span aria-hidden="true" className={styles.beam} />

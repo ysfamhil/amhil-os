@@ -1,5 +1,5 @@
 import {
-  BookOpen, Clock, DatabaseBackup, Handshake, LayoutDashboard, ListTodo, PiggyBank, Receipt, Repeat,
+  Activity, BarChart3, BookOpen, Clock, Lock, Megaphone, ScrollText, SlidersHorizontal, Users, DatabaseBackup, Handshake, LayoutDashboard, ListTodo, PiggyBank, Receipt, Repeat,
   Settings, ShieldCheck, StickyNote, Target, TrendingUp, Wallet, type LucideIcon,
 } from "lucide-react";
 
@@ -81,7 +81,16 @@ export const SHELL_AREAS: ShellArea[] = [
   {
     key: "admin", label: "Admin", href: "/app/admin", icon: ShieldCheck, color: "var(--domain-savings)",
     match: ["/app/admin"], adminOnly: true,
-    pages: [{ label: "Accounts", href: "/app/admin", icon: ShieldCheck }],
+    pages: [
+      { label: "Overview", href: "/app/admin", icon: LayoutDashboard },
+      { label: "Users", href: "/app/admin/users", icon: Users },
+      { label: "Analytics", href: "/app/admin/analytics", icon: BarChart3 },
+      { label: "Activity Logs", href: "/app/admin/activity", icon: ScrollText },
+      { label: "Security", href: "/app/admin/security", icon: Lock },
+      { label: "Announcements", href: "/app/admin/announcements", icon: Megaphone },
+      { label: "System Health", href: "/app/admin/health", icon: Activity },
+      { label: "Settings", href: "/app/admin/settings", icon: SlidersHorizontal },
+    ],
   },
 ];
 
@@ -106,7 +115,8 @@ export function areaFor(pathname: string): ShellArea {
 export function isCurrentPage(page: ShellPage, pathname: string, tab: string | null): boolean {
   const [path, query] = page.href.split("?");
   if (!covers(path, pathname)) return false;
-  if (path === "/app/settings") return pathname === path;
+  // Section home pages whose other pages live under them: highlight the home page only on itself.
+  if (path === "/app/settings" || path === "/app/admin") return pathname === path;
   if (!TABBED_PATHS.has(path)) return true;
   const wanted = query ? new URLSearchParams(query).get("tab") : null;
   const open = path === "/app/dashboard" ? todayView(tab) : tab;

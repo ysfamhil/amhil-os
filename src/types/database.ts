@@ -47,6 +47,53 @@ export interface Profile {
   updated_at: string;
 }
 
+/** Admin-only aggregates (supabase/migrations/20261202000001_admin_insights.sql): counts and timestamps, never content. */
+export interface AdminAccountInsight {
+  user_id: string;
+  email_confirmed_at: string | null;
+  last_sign_in_at: string | null;
+  provider: string;
+  tasks: number;
+  notes: number;
+  goals: number;
+  habits: number;
+  time_entries: number;
+  crm_leads: number;
+  journal_entries: number;
+  last_activity_at: string | null;
+}
+
+export interface AdminWeeklyUsage {
+  week_start: string;
+  /** A module name, or "any" for every module together. */
+  module: string;
+  items: number;
+  accounts: number;
+}
+
+export type AdminEventKind = "admin_new_registration" | "account_approved" | "account_declined" | "account_suspended" | "account_restored";
+
+export interface AdminAccountEvent {
+  kind: AdminEventKind;
+  user_id: string;
+  created_at: string;
+  sent: boolean;
+  failed: boolean;
+}
+
+export interface AdminSystemStatus {
+  checked_at: string;
+  event_log: boolean;
+  event_log_since?: string | null;
+  email_waiting?: number;
+  email_failed?: number;
+  email_last_sent?: string | null;
+  email_dispatch_job: boolean;
+  email_dispatch_active?: boolean;
+  email_dispatch_last_status?: string | null;
+  email_dispatch_last_run?: string | null;
+}
+
 export interface Client extends Timestamped {
   id: string;
   user_id: string;
@@ -423,6 +470,10 @@ export interface Database {
       restore_workspace_backup: { Args: { payload: Record<string, unknown> }; Returns: WorkspaceCounts };
       restore_workspace_backup_text: { Args: { document: string }; Returns: WorkspaceCounts };
       reset_workspace_data: { Args: Record<string, never>; Returns: WorkspaceCounts };
+      admin_account_insights: { Args: Record<string, never>; Returns: AdminAccountInsight[] };
+      admin_weekly_usage: { Args: { p_weeks?: number }; Returns: AdminWeeklyUsage[] };
+      admin_account_events: { Args: { p_limit?: number }; Returns: AdminAccountEvent[] };
+      admin_system_status: { Args: Record<string, never>; Returns: AdminSystemStatus };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

@@ -1,0 +1,82 @@
+/* Admin section motion. CSS only, transform/opacity only; with reduced motion everything is shown at rest. */
+
+/* Cards rise in one after another (set --i for the order). */
+.rise {
+  animation: rise 600ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/*
+ * Rows that hold a floating menu fade in without moving: an animated transform (even one that ends at none)
+ * makes the row the containing block for position: fixed, which would trap the menu inside the table.
+ */
+.appear {
+  animation: fade 450ms ease both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+/* Chart bars grow up from the axis, left to right. */
+.bar {
+  transform-origin: 50% 100%;
+  animation: growY 900ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
+  animation-delay: calc(200ms + var(--i, 0) * 45ms);
+}
+@keyframes growY {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.barLabel {
+  animation: fade 500ms ease both;
+  animation-delay: calc(600ms + var(--i, 0) * 45ms);
+}
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Horizontal bars (status split, module usage) fill from the left. */
+.fill {
+  transform-origin: 0 50%;
+  animation: growX 1000ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
+  animation-delay: calc(250ms + var(--i, 0) * 120ms);
+}
+@keyframes growX {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* A live dot: something is being measured right now. */
+.live {
+  position: relative;
+}
+.live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes ping {
+  75%, 100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* The current week's bar breathes softly. */
+.now {
+  animation: growY 900ms cubic-bezier(0.2, 0.75, 0.2, 1) both, glow 2.8s 1.4s ease-in-out infinite alternate;
+  animation-delay: calc(200ms + var(--i, 0) * 45ms), 1.4s;
+}
+@keyframes glow {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-solid) 0%, transparent); }
+  to { box-shadow: 0 0 18px 2px color-mix(in srgb, var(--accent-solid) 35%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .appear, .bar, .barLabel, .fill, .now, .live::after {
+    animation: none;
+  }
+}

@@ -1,0 +1,193 @@
+/*
+ * Landing page only: dark in both app themes (the app's own dark surfaces and text colours), with the lime
+ * accent. --paper is the page colour and --ink the text colour. All motion is CSS; with reduced motion the
+ * page shows its final state at once.
+ */
+.page {
+  --paper: #0a0a0c;
+  --ink: #f1f2ea;
+  --ink-2: #d3d5cc;
+  --ink-3: #9a9d93;
+  --hair: rgba(255, 255, 255, 0.09);
+  --lime: #e1fc66;
+  --lime-hi: #eeff8c;
+  --ease: cubic-bezier(0.2, 0.75, 0.2, 1);
+  color-scheme: dark;
+  background: var(--paper);
+  color: var(--ink);
+  position: relative;
+  isolation: isolate;
+}
+
+/* Backdrop: a faint grid that drifts, and pools of lime light that wander slowly. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.backdrop::before {
+  content: "";
+  position: absolute;
+  inset: -64px;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 70% 55% at 50% 30%, #000 20%, transparent 75%);
+  animation: grid 24s linear infinite;
+}
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+}
+.blobA {
+  width: 62vmax;
+  height: 62vmax;
+  left: 50%;
+  top: -28vmax;
+  margin-left: -31vmax;
+  background: radial-gradient(closest-side, rgba(225, 252, 102, 0.16), transparent);
+  animation: driftA 18s var(--ease) infinite alternate;
+}
+.blobB {
+  width: 44vmax;
+  height: 44vmax;
+  left: -14vmax;
+  top: 30%;
+  background: radial-gradient(closest-side, rgba(110, 231, 183, 0.08), transparent);
+  animation: driftB 23s ease-in-out infinite alternate;
+}
+.blobC {
+  width: 40vmax;
+  height: 40vmax;
+  right: -12vmax;
+  top: 18%;
+  background: radial-gradient(closest-side, rgba(225, 252, 102, 0.09), transparent);
+  animation: driftC 27s ease-in-out infinite alternate;
+}
+@keyframes grid {
+  to { transform: translate3d(64px, 64px, 0); }
+}
+@keyframes driftA {
+  0% { transform: translate3d(-6%, 0, 0) scale(1); }
+  100% { transform: translate3d(6%, 8%, 0) scale(1.18); }
+}
+@keyframes driftB {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(18%, -14%, 0) scale(1.25); }
+}
+@keyframes driftC {
+  0% { transform: translate3d(0, 0, 0) scale(1.1); }
+  100% { transform: translate3d(-16%, 12%, 0) scale(0.9); }
+}
+
+/* Entrances: each piece rises out of a blur, one after another (set --d for the delay). */
+.reveal {
+  animation: reveal 900ms var(--ease) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(18px); filter: blur(10px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+.drop {
+  animation: drop 700ms var(--ease) both;
+}
+@keyframes drop {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The underline under "operated" draws itself in. */
+.mark {
+  transform-origin: left center;
+  animation: draw 900ms 650ms var(--ease) both;
+}
+@keyframes draw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* The primary button: a sheen passes over it every few seconds. */
+.sheen {
+  position: relative;
+  overflow: hidden;
+}
+.sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: sheen 4.5s 1.6s ease-in-out infinite;
+}
+@keyframes sheen {
+  0%, 60% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
+/* The product: it tilts up into place, under a slowly breathing glow, with a light running along its top edge. */
+.stage {
+  perspective: 1800px;
+}
+.rise {
+  transform-origin: 50% 0;
+  animation: rise 1300ms 450ms var(--ease) both;
+}
+@keyframes rise {
+  from { opacity: 0; transform: rotateX(22deg) translateY(70px) scale(0.94); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+.halo {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: -12%;
+  height: 70%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(225, 252, 102, 0.28), transparent);
+  filter: blur(24px);
+  animation: breathe 7s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  from { opacity: 0.55; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1.06); }
+}
+.beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  z-index: 2;
+  background: linear-gradient(90deg, transparent, var(--lime), transparent) no-repeat;
+  background-size: 35% 100%;
+  animation: beam 6s 1.8s linear infinite;
+  background-position: -60% 0;
+}
+@keyframes beam {
+  from { background-position: -60% 0; }
+  to { background-position: 160% 0; }
+}
+/* The bottom of the screenshot fades into the page instead of stopping on a hard edge. */
+.fade {
+  mask-image: linear-gradient(to bottom, #000 78%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop::before,
+  .blob,
+  .reveal,
+  .drop,
+  .mark,
+  .sheen::after,
+  .rise,
+  .halo,
+  .beam {
+    animation: none;
+  }
+}

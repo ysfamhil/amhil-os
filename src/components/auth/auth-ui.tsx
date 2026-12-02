@@ -33,7 +33,7 @@ export function AuthInput({ className, ...props }: InputHTMLAttributes<HTMLInput
       {...props}
       className={clsx(
         "h-12 w-full min-w-0 rounded-[14px] border border-[var(--hair-2)] bg-[var(--field)] px-4 text-[14.5px] text-foreground caret-[var(--lime-focus)] outline-none transition-[border-color,box-shadow,background-color]",
-        "placeholder:text-t7 hover:border-[var(--hair-3)] focus:border-[var(--lime-focus)] focus:ring-4 focus:ring-[var(--lime-ring)]",
+        "placeholder:text-t7 hover:border-[var(--hair-3)] focus:border-[var(--lime-focus)]",
         // Browsers paint saved logins light blue; keep the field dark and the text readable.
         "autofill:shadow-[inset_0_0_0_1000px_var(--surface)] autofill:[-webkit-text-fill-color:var(--foreground)]",
         "disabled:cursor-not-allowed disabled:opacity-60",

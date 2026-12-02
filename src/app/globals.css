@@ -295,6 +295,14 @@ body {
   border-radius: 4px;
 }
 
+/* Typing fields show focus with their caret (and their own border tint), not the outline ring. */
+input:focus,
+textarea:focus,
+select:focus,
+[contenteditable]:focus {
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

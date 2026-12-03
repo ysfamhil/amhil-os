@@ -39,17 +39,13 @@ export const SHELL_AREAS: ShellArea[] = [
   },
   {
     key: "plan", label: "Plan", href: "/app/tasks", icon: ListTodo, color: "var(--domain-goals)",
-    match: ["/app/tasks", "/app/goals", "/app/habits"],
+    match: ["/app/tasks", "/app/goals", "/app/habits", "/app/time"],
     pages: [
       { label: "Tasks", href: "/app/tasks", icon: ListTodo },
       { label: "Goals", href: "/app/goals", icon: Target },
       { label: "Habits", href: "/app/habits", icon: Repeat },
+      { label: "Timesheet", href: "/app/time", icon: Clock },
     ],
-  },
-  {
-    key: "time", label: "Time", href: "/app/time", icon: Clock, color: "var(--domain-time)",
-    match: ["/app/time"],
-    pages: [{ label: "Timesheet", href: "/app/time", icon: Clock }],
   },
   {
     key: "write", label: "Write", href: "/app/notes", icon: StickyNote, color: "var(--domain-notes)",

@@ -10,6 +10,7 @@ import {
 } from "@/lib/queries/tasks";
 import { getGoals } from "@/lib/queries/goals";
 import { TaskBoard } from "@/components/tasks/task-board";
+import { addDaysISODate, todayISODate } from "@/lib/dates";
 import type { TaskPriority } from "@/types/database";
 
 const VALID_TABS: TaskTab[] = ["today", "upcoming", "overdue", "completed", "all"];
@@ -34,7 +35,7 @@ export default async function TasksPage({
   const priorities = typeof sp.priority === "string" ? (sp.priority.split(",") as TaskPriority[]) : undefined;
   const tags = typeof sp.tag === "string" ? sp.tag.split(",") : undefined;
 
-  const [tasks, counts, allTags, goals] = await Promise.all([
+  const [tasks, counts, allTags, goals, allTasks] = await Promise.all([
     getTasks(supabase, user.id, {
       tab,
       q: typeof sp.q === "string" ? sp.q : undefined,
@@ -45,7 +46,10 @@ export default async function TasksPage({
     getTaskTabCounts(supabase, user.id),
     getDistinctTags(supabase, user.id),
     getGoals(supabase, user.id),
+    getTasks(supabase, user.id, { tab: "all" }),
   ]);
+  // The local date each task was finished on, for "done this week".
+  const doneDates = allTasks.filter((t) => t.status === "Done" && t.completed_at).map((t) => addDaysISODate(0, t.completed_at!));
 
   const [subtaskProgress, timeLogged] = await Promise.all([
     getSubtaskProgressMap(
@@ -66,23 +70,16 @@ export default async function TasksPage({
     .map((g) => ({ id: g.id, title: g.title, category: g.category }));
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex items-center gap-3">
-        <span className="h-[28px] w-[5px] shrink-0 rounded-full bg-[var(--domain-tasks)]" />
-        <div>
-          <h1 className="text-[28px] font-extrabold leading-none tracking-[-0.03em]">Tasks</h1>
-          <p className="mt-1.5 text-[13px] text-muted">Everything you need to do, in one place.</p>
-        </div>
-      </div>
-
-      <TaskBoard
-        tasks={tasks}
-        counts={counts}
-        subtaskProgress={subtaskProgress}
-        timeLogged={timeLogged}
-        tags={allTags}
-        goalSuggestions={goalSuggestions}
-      />
-    </div>
+    <TaskBoard
+      tasks={tasks}
+      allTasks={allTasks}
+      doneDates={doneDates}
+      today={todayISODate()}
+      counts={counts}
+      subtaskProgress={subtaskProgress}
+      timeLogged={timeLogged}
+      tags={allTags}
+      goalSuggestions={goalSuggestions}
+    />
   );
 }

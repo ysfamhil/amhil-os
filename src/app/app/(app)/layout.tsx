@@ -31,7 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       notifications={notifications}
       unreadCount={unreadCount}
       isAdmin={isActiveAdmin(profileRes.data)}
-      today={{ done: tasks.doneToday, total: tasks.dayTotal }}
+      today={{ done: tasks.doneToday, total: tasks.dayTotal, overdue: tasks.overdue, dueToday: tasks.dueToday }}
     >
       {children}
     </AppShell>

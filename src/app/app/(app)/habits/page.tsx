@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getHabits } from "@/lib/queries/habits";
 import { HabitsGrid } from "@/components/habits/habits-grid";
-import { addDaysISODate, startOfWeekISODate } from "@/lib/dates";
+import { addDaysISODate, startOfWeekISODate, todayISODate } from "@/lib/dates";
 
 function weekDatesFrom(mondayISO: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDaysISODate(i, mondayISO));
@@ -23,7 +23,7 @@ export default async function HabitsPage({
   }
 
   const sp = await searchParams;
-  const weekParam = typeof sp.week === "string" ? sp.week : undefined;
+  const weekParam = typeof sp.week === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.week) ? startOfWeekISODate(sp.week) : undefined;
   const weekStart = weekParam ?? startOfWeekISODate();
   const weekDates = weekDatesFrom(weekStart);
 
@@ -32,14 +32,5 @@ export default async function HabitsPage({
     supabase.from("goals").select("id,title").eq("user_id", user.id).order("title"),
   ]);
 
-  return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">Habits</h1>
-        <p className="text-sm text-muted">Did you do it today? A quick weekly tracking grid.</p>
-      </div>
-
-      <HabitsGrid habits={habits} goals={goalsRes.data ?? []} weekDates={weekDates} weekStart={weekStart} />
-    </div>
-  );
+  return <HabitsGrid habits={habits} goals={goalsRes.data ?? []} weekDates={weekDates} weekStart={weekStart} today={todayISODate()} />;
 }

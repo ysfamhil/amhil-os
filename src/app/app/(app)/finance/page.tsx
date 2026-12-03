@@ -1,79 +1,87 @@
+import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
+import { PiggyBank, ReceiptText, TrendingUp, Wallet, type LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { getFinanceOverview, getMonthlyFinanceTrend } from "@/lib/queries/finance";
+import { getFinanceLedger } from "@/lib/queries/finance";
+import { getFundsWithHistory } from "@/lib/queries/emergency-fund";
 import { resolveDateRange, isDateRangePreset, type DateRangePreset } from "@/lib/date-ranges";
+import { todayISODate } from "@/lib/dates";
+import { AdminBody, AdminHeader, AdminPage } from "@/components/admin/admin-ui";
 import { FinanceTabBar } from "@/components/finance/finance-tab-bar";
-import { FinanceOverview } from "@/components/finance/finance-overview";
+import { DateRangePicker } from "@/components/finance/date-range-picker";
+import { OverviewView } from "@/components/finance/overview-view";
 import { IncomeBoard } from "@/components/finance/income-board";
 import { ExpenseBoard } from "@/components/finance/expense-board";
 import { FundsBoard } from "@/components/finance/funds-board";
-import { getEmergencyFunds } from "@/lib/queries/emergency-fund";
-import type { IncomeStatus } from "@/types/database";
+import { QuickAdd } from "@/components/finance/quick-add";
 
-export default async function FinancePage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+const SECTIONS: Record<string, { title: string; description: string; icon: LucideIcon }> = {
+  overview: { title: "Finance", description: "Where you stand, where it went and what's coming.", icon: Wallet },
+  income: { title: "Income", description: "Every payment, from expected to paid.", icon: TrendingUp },
+  expenses: { title: "Expenses", description: "What you spent, by month and tag.", icon: ReceiptText },
+  funds: { title: "Funds", description: "Savings goals and how fast they fill.", icon: PiggyBank },
+};
+
+export default async function FinancePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/app/login");
-  }
+  if (!user) redirect("/app/login");
 
   const sp = await searchParams;
-  const tab = typeof sp.tab === "string" ? sp.tab : "overview";
+  const tab = typeof sp.tab === "string" && sp.tab in SECTIONS ? sp.tab : "overview";
+  const section = SECTIONS[tab];
+  const today = todayISODate();
 
-  const rangeParam = typeof sp.range === "string" && isDateRangePreset(sp.range) ? sp.range : "this_month";
-  const range: DateRangePreset = rangeParam;
-  const custom =
-    typeof sp.start === "string" && typeof sp.end === "string" ? { start: sp.start, end: sp.end } : undefined;
+  const range: DateRangePreset = typeof sp.range === "string" && isDateRangePreset(sp.range) ? sp.range : "this_month";
+  const custom = typeof sp.start === "string" && typeof sp.end === "string" ? { start: sp.start, end: sp.end } : undefined;
   const resolvedRange = resolveDateRange(range, custom);
 
-  let body = null;
+  const [ledger, funds] = await Promise.all([
+    tab === "funds" ? null : getFinanceLedger(supabase, user.id),
+    tab === "funds" || tab === "overview" ? getFundsWithHistory(supabase, user.id) : null,
+  ]);
+  const history = ledger?.expenses.slice(0, 400) ?? [];
 
-  if (tab === "income") {
-    const status = typeof sp.status === "string" ? (sp.status as IncomeStatus) : undefined;
-
-    let query = supabase.from("income").select("*").eq("user_id", user.id);
-    if (status) query = query.eq("status", status);
-    query = query.order("date", { ascending: false });
-
-    const { data } = await query;
-    body = <IncomeBoard entries={data ?? []} />;
-  } else if (tab === "expenses") {
-    const category = typeof sp.category === "string" ? sp.category : undefined;
-
-    let query = supabase.from("expenses").select("*").eq("user_id", user.id);
-    if (category) query = query.eq("category", category);
-    query = query.order("date", { ascending: false });
-
-    const { data } = await query;
-    body = <ExpenseBoard entries={data ?? []} />;
-  } else if (tab === "funds") {
-    const funds = await getEmergencyFunds(supabase, user.id);
-    body = <FundsBoard funds={funds} />;
-  } else {
-    const [{ overview }, trend] = await Promise.all([
-      getFinanceOverview(supabase, user.id, resolvedRange),
-      getMonthlyFinanceTrend(supabase, user.id),
-    ]);
-    body = <FinanceOverview range={range} rangeLabel={resolvedRange.label} overview={overview} trend={trend} />;
+  let body: ReactNode = null;
+  if (tab === "income" && ledger) {
+    body = <IncomeBoard entries={ledger.income} clients={ledger.clients} today={today} />;
+  } else if (tab === "expenses" && ledger) {
+    body = <ExpenseBoard entries={ledger.expenses} today={today} />;
+  } else if (tab === "funds" && funds) {
+    body = <FundsBoard funds={funds} today={today} />;
+  } else if (ledger && funds) {
+    body = (
+      <OverviewView
+        income={ledger.income}
+        expenses={ledger.expenses}
+        clients={ledger.clients}
+        funds={funds}
+        range={resolvedRange}
+        rangeLabel={resolvedRange.label}
+        today={today}
+      />
+    );
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">Finance</h1>
-        <p className="text-sm text-muted">Income, expenses, and net income for the month.</p>
-      </div>
-
-      <FinanceTabBar active={tab} />
-
-      {body}
-    </div>
+    <AdminPage>
+      <AdminHeader
+        icon={section.icon}
+        title={section.title}
+        description={section.description}
+        actions={
+          <>
+            {tab === "overview" && <DateRangePicker current={range} />}
+            {tab !== "funds" && <QuickAdd history={history} today={today} />}
+          </>
+        }
+      />
+      <AdminBody>
+        <FinanceTabBar active={tab} />
+        {body}
+      </AdminBody>
+    </AdminPage>
   );
 }

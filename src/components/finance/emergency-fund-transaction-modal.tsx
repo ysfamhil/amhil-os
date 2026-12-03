@@ -14,20 +14,23 @@ export function EmergencyFundTransactionModal({
   open,
   onClose,
   fundId,
+  initialMode = "deposit",
 }: {
   open: boolean;
   onClose: () => void;
   fundId: string;
+  /** Which side the dialog opens on (remount with a new key to change it). */
+  initialMode?: Mode;
 }) {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>("deposit");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   function reset() {
-    setMode("deposit");
+    setMode(initialMode);
     setAmount("");
     setNote("");
     setError(null);

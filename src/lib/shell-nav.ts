@@ -1,6 +1,6 @@
 import {
   Activity, BarChart3, BookOpen, Clock, Lock, Megaphone, ScrollText, SlidersHorizontal, Users, DatabaseBackup, Handshake, LayoutDashboard, ListTodo, PiggyBank, Receipt, Repeat,
-  Settings, ShieldCheck, StickyNote, Target, TrendingUp, Wallet, type LucideIcon,
+  Settings, ShieldCheck, StickyNote, Target, TrendingUp, Wallet, Wrench, type LucideIcon,
 } from "lucide-react";
 
 export interface ShellPage {
@@ -61,14 +61,18 @@ export const SHELL_AREAS: ShellArea[] = [
   },
   {
     key: "money", label: "Money", href: "/app/finance", icon: Wallet, color: "var(--domain-finance)",
-    match: ["/app/finance", "/app/crm"],
+    match: ["/app/finance"],
     pages: [
       { label: "Finance", href: "/app/finance", icon: Wallet },
       { label: "Income", href: "/app/finance?tab=income", icon: TrendingUp },
       { label: "Expenses", href: "/app/finance?tab=expenses", icon: Receipt },
       { label: "Funds", href: "/app/finance?tab=funds", icon: PiggyBank },
-      { label: "CRM", href: "/app/crm", icon: Handshake },
     ],
+  },
+  {
+    key: "tools", label: "Tools", href: "/app/crm", icon: Wrench, color: "var(--domain-crm)",
+    match: ["/app/crm"],
+    pages: [{ label: "CRM", href: "/app/crm", icon: Handshake }],
   },
   {
     key: "settings", label: "Settings", href: "/app/settings", icon: Settings, color: "var(--muted)",

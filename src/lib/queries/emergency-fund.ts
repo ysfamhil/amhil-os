@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { zonedDate } from "@/lib/dates";
 import type { Database } from "@/types/database";
 
 export interface EmergencyFundTransactionRow {
@@ -109,4 +110,27 @@ export async function getEmergencyFundById(
     balance,
     transactions,
   };
+}
+
+export interface FundWithHistory extends EmergencyFundListItem {
+  /** Each transaction with its calendar day (Casablanca time), oldest first. */
+  history: { amount: number; date: string }[];
+}
+
+/** The funds with their transaction history, for pace, milestones and the balance line. */
+export async function getFundsWithHistory(supabase: SupabaseClient<Database>, userId: string): Promise<FundWithHistory[]> {
+  const [fundsRes, transactionsRes] = await Promise.all([
+    supabase.from("emergency_fund").select("id,name,target_amount").eq("user_id", userId).order("created_at", { ascending: true }),
+    supabase.from("emergency_fund_transactions").select("fund_id,amount,created_at").eq("user_id", userId).order("created_at", { ascending: true }),
+  ]);
+  const history = new Map<string, { amount: number; date: string }[]>();
+  for (const t of transactionsRes.data ?? []) {
+    const list = history.get(t.fund_id) ?? [];
+    list.push({ amount: t.amount, date: zonedDate(new Date(t.created_at)) });
+    history.set(t.fund_id, list);
+  }
+  return (fundsRes.data ?? []).map((f) => {
+    const h = history.get(f.id) ?? [];
+    return { id: f.id, name: f.name, targetAmount: f.target_amount, balance: h.reduce((t, x) => t + x.amount, 0), history: h };
+  });
 }

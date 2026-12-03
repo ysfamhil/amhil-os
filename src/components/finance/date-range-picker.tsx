@@ -25,7 +25,7 @@ export function DateRangePicker({ current }: { current: DateRangePreset }) {
       <select
         value={current}
         onChange={(e) => updateParams({ range: e.target.value })}
-        className="rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
+        className="h-9 rounded-[11px] border border-line3 bg-surface px-3 text-[13px] font-medium text-foreground transition-colors hover:border-line4 focus:border-[var(--accent-ink)]"
       >
         {DATE_RANGE_PRESETS.map((preset) => (
           <option key={preset} value={preset}>
@@ -43,7 +43,7 @@ export function DateRangePicker({ current }: { current: DateRangePreset }) {
               setStart(e.target.value);
               updateParams({ start: e.target.value || null, end: end || null });
             }}
-            className="rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
+            className="h-9 rounded-[11px] border border-line3 bg-surface px-3 text-[13px] font-medium text-foreground transition-colors hover:border-line4 focus:border-[var(--accent-ink)]"
           />
           <span className="text-sm text-muted">to</span>
           <input
@@ -53,7 +53,7 @@ export function DateRangePicker({ current }: { current: DateRangePreset }) {
               setEnd(e.target.value);
               updateParams({ start: start || null, end: e.target.value || null });
             }}
-            className="rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
+            className="h-9 rounded-[11px] border border-line3 bg-surface px-3 text-[13px] font-medium text-foreground transition-colors hover:border-line4 focus:border-[var(--accent-ink)]"
           />
         </>
       )}

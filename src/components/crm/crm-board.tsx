@@ -1,24 +1,28 @@
 "use client";
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
-import { Plus, Handshake, Upload, Trash2 } from "lucide-react";
+import { useCallback, useRef, useState } from "react";
+import { Plus, Handshake, Upload, Trash2, Columns3, List, BellRing } from "lucide-react";
 import clsx from "clsx";
-import { CrmTable } from "@/components/crm/crm-table";
 import { CrmKanban } from "@/components/crm/crm-kanban";
+import { CrmList } from "@/components/crm/crm-list";
 import { CrmLeadFormModal } from "@/components/crm/crm-lead-form-modal";
+import { CrmLeadPanel } from "@/components/crm/crm-lead-panel";
+import { CrmOverview } from "@/components/crm/crm-overview";
 import { ImportLeadsModal } from "@/components/crm/import-leads-modal";
 import { CrmFollowUp } from "@/components/crm/crm-follow-up";
 import { fromCSV } from "@/lib/csv";
 import { getFollowUpGroups } from "@/lib/crm-follow-up";
+import { nextStage } from "@/lib/crm-insights";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { deleteCrmLead, deleteCrmLeads, markCrmLeadFollowedUp, setCrmLeadStatus } from "@/lib/actions/crm-leads";
 import type { CrmLead, CrmLeadStatus } from "@/types/database";
 
-const STATUSES: CrmLeadStatus[] = ["New", "Contacted", "Replied", "Mockup sent", "Won", "Lost"];
+const primaryButton = "inline-flex h-9 items-center gap-1.5 rounded-[11px] bg-accent px-3 text-[13px] font-semibold text-on-accent shadow-card transition-opacity hover:opacity-90";
+const secondaryButton = "inline-flex h-9 items-center gap-1.5 rounded-[11px] border border-line3 bg-surface px-3 text-[13px] font-semibold transition-colors hover:bg-surface2";
 
-export function CrmBoard({ leads }: { leads: CrmLead[] }) {
+export function CrmBoard({ leads, today }: { leads: CrmLead[]; today: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -29,11 +33,13 @@ export function CrmBoard({ leads }: { leads: CrmLead[] }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingLead, setEditingLead] = useState<CrmLead | null>(null);
   const [deletingLead, setDeletingLead] = useState<CrmLead | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importRows, setImportRows] = useState<Record<string, string>[]>([]);
   const [importOpen, setImportOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function handleImportFile(file: File) {
     const text = await file.text();
@@ -47,7 +53,8 @@ export function CrmBoard({ leads }: { leads: CrmLead[] }) {
       if (value) params.set(key, value);
       else params.delete(key);
     }
-    router.push(`${pathname}?${params.toString()}`);
+    const qs = params.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
   function openNew() {
@@ -55,62 +62,84 @@ export function CrmBoard({ leads }: { leads: CrmLead[] }) {
     setModalOpen(true);
   }
 
-  function openEdit(lead: CrmLead) {
-    setEditingLead(lead);
-    setModalOpen(true);
+  async function guarded(fn: () => Promise<void>) {
+    setError(null);
+    try {
+      await fn();
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save that change.");
+    }
   }
 
-  async function handleStatusChange(lead: CrmLead, status: CrmLeadStatus) {
-    await setCrmLeadStatus(lead.id, status);
-    router.refresh();
-  }
+  const changeStatus = (lead: CrmLead, status: CrmLeadStatus) => guarded(() => setCrmLeadStatus(lead.id, status));
+  const followedUp = (lead: CrmLead) => guarded(() => markCrmLeadFollowedUp(lead.id));
+  const advance = async (lead: CrmLead) => {
+    const next = nextStage(lead.status);
+    if (next) await changeStatus(lead, next);
+  };
+  const closePanel = useCallback(() => setOpenId(null), []);
 
-  const tableLeads = statusFilter === "all" ? leads : leads.filter((l) => l.status === statusFilter);
-  const followUpGroups = getFollowUpGroups(leads);
+  const followUpGroups = getFollowUpGroups(leads, today);
   const followUpCount = followUpGroups.cold.length + followUpGroups.warm.length;
   const selectedLeadIds = leads.filter((l) => selectedIds.has(l.id)).map((l) => l.id);
+  const openLead = openId ? leads.find((l) => l.id === openId) ?? null : null;
 
-  function toggleSelect(id: string) {
+  function setSelected(ids: string[], on: boolean) {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  function toggleSelectAll() {
-    setSelectedIds((prev) => {
-      const allSelected = tableLeads.length > 0 && tableLeads.every((l) => prev.has(l.id));
-      const next = new Set(prev);
-      for (const l of tableLeads) {
-        if (allSelected) next.delete(l.id);
-        else next.add(l.id);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
       }
       return next;
     });
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
+      {leads.length > 0 && (
+        <CrmOverview
+          leads={leads}
+          today={today}
+          followUpsDue={followUpCount}
+          onOpenFollowUps={() => updateParams({ view: "followup", status: null })}
+          onOpenLead={(l) => setOpenId(l.id)}
+          onAdvance={advance}
+          onShowQuiet={() => updateParams({ view: "table", status: "quiet" })}
+          onPick={(stage) => updateParams({ view: "table", status: stage })}
+        />
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="tablist" aria-label="View" className="flex rounded-[12px] border border-line3 bg-surface p-[3px]">
+          {(
+            [
+              { key: "kanban", label: "Board", icon: Columns3 },
+              { key: "table", label: "List", icon: List },
+              { key: "followup", label: "Follow-ups", icon: BellRing },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={view === tab.key}
+              onClick={() => updateParams({ view: tab.key === "kanban" ? null : tab.key })}
+              className={clsx("inline-flex items-center gap-1.5 rounded-[9px] px-3 py-1.5 text-[13px] font-semibold transition-colors", view === tab.key ? "bg-foreground text-background" : "text-t4 hover:text-foreground")}
+            >
+              <tab.icon size={14} aria-hidden="true" />
+              {tab.label}
+              {tab.key === "followup" && followUpCount > 0 && <span className={clsx("rounded-full px-1.5 text-[11px] tabular-nums", view === tab.key ? "bg-background/20" : "bg-[color-mix(in_srgb,var(--amber)_18%,transparent)] text-amber")}>{followUpCount}</span>}
+            </button>
+          ))}
+        </div>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={openNew}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-white hover:opacity-90"
-            style={{ backgroundColor: "var(--domain-crm)" }}
-          >
-            <Plus size={16} />
-            Add Lead
+          <button type="button" onClick={() => fileInputRef.current?.click()} className={secondaryButton}>
+            <Upload size={15} aria-hidden="true" /> Import
           </button>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line3 px-3 py-2 text-sm font-semibold text-t3 hover:bg-surface2"
-          >
-            <Upload size={16} />
-            Import Leads
+          <button type="button" onClick={openNew} className={primaryButton}>
+            <Plus size={15} aria-hidden="true" /> Add lead
           </button>
           <input
             ref={fileInputRef}
@@ -124,68 +153,24 @@ export function CrmBoard({ leads }: { leads: CrmLead[] }) {
             }}
           />
         </div>
-
-        <div className="flex rounded-[11px] border border-line3 p-[3px]">
-          {(
-            [
-              { key: "kanban", label: "Kanban" },
-              { key: "table", label: "Table" },
-              { key: "followup", label: "Needs follow-up" },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => updateParams({ view: tab.key === "kanban" ? null : tab.key })}
-              className={clsx(
-                "rounded-[8px] px-3 py-1.5 text-[13px] font-semibold",
-                view === tab.key ? "bg-a13 text-accent" : "text-t5 hover:text-t2"
-              )}
-            >
-              {tab.label}
-              {tab.key === "followup" && followUpCount > 0 && (
-                <span className="ml-1.5 font-mono text-[11px]">{followUpCount}</span>
-              )}
-            </button>
-          ))}
-        </div>
       </div>
 
+      {error && (
+        <p role="alert" className="text-[13px] text-red">
+          {error}
+        </p>
+      )}
+
       {view !== "followup" && selectedLeadIds.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-[11px] border border-line3 bg-surface px-3 py-2 text-[13px]">
+        <div className="flex flex-wrap items-center gap-3 rounded-[12px] border border-line3 bg-surface px-3 py-2 text-[13px] shadow-card">
           <span className="font-semibold">{selectedLeadIds.length} selected</span>
-          <button
-            type="button"
-            onClick={() => setBulkDeleteOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold text-red hover:bg-r13"
-          >
+          <button type="button" onClick={() => setBulkDeleteOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold text-red hover:bg-r13">
             <Trash2 size={14} />
             Delete selected
           </button>
-          <button
-            type="button"
-            onClick={() => setSelectedIds(new Set())}
-            className="text-t5 hover:text-t2"
-          >
+          <button type="button" onClick={() => setSelectedIds(new Set())} className="text-t5 hover:text-t2">
             Clear
           </button>
-        </div>
-      )}
-
-      {view === "table" && (
-        <div className="flex items-center gap-2">
-          <select
-            value={statusFilter}
-            onChange={(e) => updateParams({ status: e.target.value === "all" ? null : e.target.value })}
-            className="rounded-[11px] border border-line3 bg-surface px-3 py-2 text-[13px] outline-none focus:border-[var(--domain-crm)]"
-          >
-            <option value="all">All</option>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
         </div>
       )}
 
@@ -193,43 +178,42 @@ export function CrmBoard({ leads }: { leads: CrmLead[] }) {
         <EmptyState
           icon={Handshake}
           title="No leads yet"
-          description="Add a prospect to start tracking your outreach pipeline."
+          description="Add a prospect, or import a CSV of businesses you want to reach. Your daily outreach plan appears here once you have some."
           action={
-            <button
-              type="button"
-              onClick={openNew}
-              className="rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-foreground hover:opacity-90"
-            >
-              Add Lead
+            <button type="button" onClick={openNew} className={primaryButton}>
+              <Plus size={15} aria-hidden="true" /> Add lead
             </button>
           }
         />
       ) : view === "followup" ? (
-        <CrmFollowUp
-          groups={followUpGroups}
-          onMarkFollowedUp={async (id) => {
-            await markCrmLeadFollowedUp(id);
-            router.refresh();
-          }}
-        />
+        <CrmFollowUp groups={followUpGroups} onMarkFollowedUp={(id) => guarded(() => markCrmLeadFollowedUp(id))} onOpen={(l) => setOpenId(l.id)} />
       ) : view === "kanban" ? (
-        <CrmKanban
-          leads={leads}
-          onEdit={openEdit}
-          onDelete={setDeletingLead}
-          onStatusChange={handleStatusChange}
-          selectedIds={selectedIds}
-          onToggleSelect={toggleSelect}
-        />
+        <CrmKanban leads={leads} today={today} onOpen={(l) => setOpenId(l.id)} onStatusChange={changeStatus} onFollowedUp={followedUp} selectedIds={selectedIds} onToggleSelect={(id) => setSelected([id], !selectedIds.has(id))} />
       ) : (
-        <CrmTable
-          leads={tableLeads}
-          onEdit={openEdit}
-          onDelete={setDeletingLead}
-          onStatusChange={handleStatusChange}
+        <CrmList
+          leads={leads}
+          today={today}
+          filter={statusFilter}
+          onFilter={(key) => updateParams({ status: key === "all" ? null : key })}
+          onOpen={(l) => setOpenId(l.id)}
+          onStatusChange={changeStatus}
           selectedIds={selectedIds}
-          onToggleSelect={toggleSelect}
-          onToggleSelectAll={toggleSelectAll}
+          onSetSelected={setSelected}
+        />
+      )}
+
+      {openLead && (
+        <CrmLeadPanel
+          lead={openLead}
+          today={today}
+          onClose={closePanel}
+          onStatus={changeStatus}
+          onFollowedUp={followedUp}
+          onEdit={(l) => {
+            setEditingLead(l);
+            setModalOpen(true);
+          }}
+          onDelete={setDeletingLead}
         />
       )}
 
@@ -258,10 +242,11 @@ export function CrmBoard({ leads }: { leads: CrmLead[] }) {
         onConfirm={async () => {
           if (deletingLead) {
             await deleteCrmLead(deletingLead.id);
+            setOpenId(null);
             router.refresh();
           }
         }}
       />
-    </div>
+    </>
   );
 }

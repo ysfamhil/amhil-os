@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { BellRing } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
+import { host } from "@/lib/crm-insights";
+import type { CrmLead } from "@/types/database";
+import { FollowDots, LeadAvatar } from "./crm-bits";
 import { COLD_MAX_FOLLOW_UPS, WARM_MAX_FOLLOW_UPS, type FollowUpGroups, type FollowUpLead } from "@/lib/crm-follow-up";
 
 function Group({
@@ -12,6 +15,7 @@ function Group({
   maxFollowUps,
   pendingId,
   onMarkFollowedUp,
+  onOpen,
 }: {
   title: string;
   subtitle: string;
@@ -19,43 +23,43 @@ function Group({
   maxFollowUps: number;
   pendingId: string | null;
   onMarkFollowedUp: (id: string) => void;
+  onOpen: (lead: CrmLead) => void;
 }) {
   return (
-    <section className="flex flex-col gap-2">
-      <div className="px-1">
-        <h3 className="text-[13px] font-bold">
-          {title} <span className="font-mono text-[11px] font-normal text-t6">{items.length}</span>
-        </h3>
-        <p className="text-[11.5px] text-t5">{subtitle}</p>
-      </div>
-
+    <section className="overflow-hidden rounded-[18px] border border-line bg-surface shadow-card">
+      <header className="flex items-start justify-between gap-3 border-b border-line bg-surface2 px-4 py-3">
+        <div>
+          <h3 className="text-[13.5px] font-semibold">{title}</h3>
+          <p className="text-[12px] text-t5">{subtitle}</p>
+        </div>
+        <span className="rounded-full bg-surface3 px-2 py-0.5 text-[12px] font-semibold tabular-nums text-t4">{items.length}</span>
+      </header>
       {items.length === 0 ? (
-        <p className="rounded-[12px] border border-dashed border-line3 py-6 text-center text-[12px] text-t6">
-          Nothing to follow up
-        </p>
+        <p className="px-4 py-8 text-center text-[13px] text-t6">Nothing to follow up here.</p>
       ) : (
-        items.map(({ lead, daysWaiting }) => (
-          <div key={lead.id} className="flex items-center gap-3 rounded-[12px] border border-line bg-surface p-3">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-medium">{lead.name}</p>
-              <p className="truncate text-[11.5px] text-t5">
-                {[lead.website_url?.replace(/^https?:\/\//, ""), lead.contact].filter(Boolean).join(" · ") || "—"}
-              </p>
-              <p className="mt-0.5 font-mono text-[10.5px] text-t6">
-                {daysWaiting} days waiting · follow-up {lead.follow_up_count + 1} of {maxFollowUps}
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={pendingId === lead.id}
-              onClick={() => onMarkFollowedUp(lead.id)}
-              className="shrink-0 rounded-lg px-2.5 py-1.5 text-[12px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
-              style={{ backgroundColor: "var(--domain-crm)" }}
-            >
-              Mark followed up
-            </button>
-          </div>
-        ))
+        <ul className="px-3 sm:px-4">
+          {items.map(({ lead, daysWaiting }) => (
+            <li key={lead.id} className="flex items-center gap-3 border-b border-line2 py-2.5 last:border-b-0">
+              <LeadAvatar name={lead.name} stage={lead.status} />
+              <button type="button" onClick={() => onOpen(lead)} className="min-w-0 flex-1 text-left">
+                <span className="block truncate text-[13.5px] font-medium hover:underline">{lead.name}</span>
+                <span className="block truncate text-[12px] text-t5">{[host(lead.website_url), lead.contact].filter(Boolean).join(" · ") || "No contact details"}</span>
+                <span className="flex items-center gap-2 text-[11.5px] text-t6">
+                  <span className={daysWaiting >= 7 ? "font-semibold text-amber" : undefined}>Waiting {daysWaiting} days</span>
+                  <FollowDots lead={lead} /> follow-up {lead.follow_up_count + 1} of {maxFollowUps}
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={pendingId === lead.id}
+                onClick={() => onMarkFollowedUp(lead.id)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-[10px] border border-line3 px-2.5 py-1.5 text-[12.5px] font-semibold transition-colors hover:bg-surface2 disabled:opacity-50"
+              >
+                <BellRing size={13} aria-hidden="true" /> Followed up
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );
@@ -64,9 +68,11 @@ function Group({
 export function CrmFollowUp({
   groups,
   onMarkFollowedUp,
+  onOpen,
 }: {
   groups: FollowUpGroups;
   onMarkFollowedUp: (id: string) => Promise<void>;
+  onOpen: (lead: CrmLead) => void;
 }) {
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -95,23 +101,25 @@ export function CrmFollowUp({
 
   return (
     <div className="flex flex-col gap-3">
-      {error && <p className="text-sm text-danger">{error}</p>}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {error && <p role="alert" className="text-[13px] text-red">{error}</p>}
+      <div className="grid grid-cols-1 gap-3 @3xl:gap-4 @4xl:grid-cols-2">
         <Group
-          title="Cold — follow up once"
-          subtitle="Contacted · 3+ days since it entered this status"
+          title="Contacted: one follow-up"
+          subtitle="No answer 3+ days after you reached out"
           items={groups.cold}
           maxFollowUps={COLD_MAX_FOLLOW_UPS}
           pendingId={pendingId}
           onMarkFollowedUp={handle}
+          onOpen={onOpen}
         />
         <Group
-          title="Warm — follow up twice"
-          subtitle="Mockup sent · 3+ days in status, then 7+ days after the first follow-up"
+          title="Mockup sent: up to two follow-ups"
+          subtitle="3+ days after the mockup, then 7+ days after the first nudge"
           items={groups.warm}
           maxFollowUps={WARM_MAX_FOLLOW_UPS}
           pendingId={pendingId}
           onMarkFollowedUp={handle}
+          onOpen={onOpen}
         />
       </div>
     </div>

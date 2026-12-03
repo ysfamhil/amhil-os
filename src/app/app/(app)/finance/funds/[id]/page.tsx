@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getEmergencyFundById } from "@/lib/queries/emergency-fund";
 import { FundDetailClient } from "@/components/finance/fund-detail-client";
+import { todayISODate } from "@/lib/dates";
 
 export default async function FundDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -19,5 +20,5 @@ export default async function FundDetailPage({ params }: { params: Promise<{ id:
     notFound();
   }
 
-  return <FundDetailClient fund={fund} />;
+  return <FundDetailClient fund={fund} today={todayISODate()} />;
 }

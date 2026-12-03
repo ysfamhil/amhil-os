@@ -103,3 +103,26 @@ export async function getMonthlyFinanceTrend(
     expenses: spent[i],
   }));
 }
+
+export interface FinanceLedger {
+  income: import("@/types/database").Income[];
+  expenses: import("@/types/database").Expense[];
+  clients: Record<string, string>;
+}
+
+/**
+ * Every income and expense row for the insights on the Finance pages. A personal ledger is
+ * small, so the page computes comparisons, streaks and records from one read instead of many queries.
+ */
+export async function getFinanceLedger(supabase: SupabaseClient<Database>, userId: string): Promise<FinanceLedger> {
+  const [incomeRes, expensesRes, clientsRes] = await Promise.all([
+    supabase.from("income").select("*").eq("user_id", userId).order("date", { ascending: false }),
+    supabase.from("expenses").select("*").eq("user_id", userId).order("date", { ascending: false }),
+    supabase.from("clients").select("id,name").eq("user_id", userId),
+  ]);
+  return {
+    income: (incomeRes.data ?? []) as FinanceLedger["income"],
+    expenses: (expensesRes.data ?? []) as FinanceLedger["expenses"],
+    clients: Object.fromEntries((clientsRes.data ?? []).map((c) => [c.id, c.name])),
+  };
+}

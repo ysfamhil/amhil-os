@@ -35,7 +35,7 @@ export function NotesWidget({ data, onAddNote, className }: { data: DashboardDat
         <ul className="border-t border-line">
           {notes.map((note) => (
             <li key={note.id} className="border-b border-line2 last:border-b-0">
-              <button type="button" onClick={() => router.push(`/app/notes?q=${encodeURIComponent(note.title)}`)} className="w-full min-w-0 py-2.5 text-left">
+              <button type="button" onClick={() => router.push(`/app/notes?note=${note.id}`)} className="w-full min-w-0 py-2.5 text-left">
                 <span className="flex items-start justify-between gap-3">
                   <span className="min-w-0 text-[13.5px] font-medium [overflow-wrap:anywhere]">{note.title}</span>
                   <span className="shrink-0 text-[12px] text-t6">{formatDate(note.created_at)}</span>

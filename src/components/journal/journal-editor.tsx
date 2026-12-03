@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Loader2, Trash2 } from "lucide-react";
+import { Check, Loader2, Trash2 } from "lucide-react";
 import clsx from "clsx";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { deleteJournalEntry, saveJournalEntry } from "@/lib/actions/journal";
-import { JOURNAL_MOODS, formatLongDate, wordCount } from "@/lib/journal";
+import { formatLongDate, wordCount } from "@/lib/journal";
 import type { JournalEntry, JournalMood } from "@/types/database";
 
 const AUTOSAVE_DELAY_MS = 1200;
@@ -45,12 +45,6 @@ function draftFromEntry(entry: JournalEntry | null): Draft {
   };
 }
 
-const REFLECTIONS = [
-  { key: "highlights", label: "Highlights", placeholder: "What went well? Wins, good moments…" },
-  { key: "challenges", label: "Challenges", placeholder: "What got in the way?" },
-  { key: "lessons", label: "Lessons learned", placeholder: "What would you do differently?" },
-  { key: "tomorrow_focus", label: "Tomorrow's focus", placeholder: "What matters most tomorrow?" },
-] as const;
 
 function AutoTextarea({
   value,
@@ -105,7 +99,7 @@ function SaveIndicator({
           <Check size={13} style={{ color: "var(--domain-finance)" }} />
           Saved
           {savedAt && (
-            <span className="font-mono text-[10.5px] text-t7">
+            <span className="text-[11px] tabular-nums text-t7">
               {savedAt.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
             </span>
           )}
@@ -142,10 +136,6 @@ export function JournalEditor({
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [hasEntry, setHasEntry] = useState(Boolean(entry));
-  const [showReflections, setShowReflections] = useState(() => {
-    const d = draftFromEntry(entry);
-    return Boolean(d.highlights || d.challenges || d.lessons || d.tomorrow_focus);
-  });
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const draftRef = useRef(draft);
@@ -229,7 +219,6 @@ export function JournalEditor({
     draftRef.current = EMPTY_DRAFT;
     setDraft(EMPTY_DRAFT);
     setHasEntry(false);
-    setShowReflections(false);
     setStatus("idle");
   }
 
@@ -237,12 +226,12 @@ export function JournalEditor({
 
   return (
     <article
-      className="rounded-[18px] border border-line bg-surface p-5 shadow-card md:p-8"
+      className="rounded-[18px] border border-line bg-surface p-5 shadow-card md:px-10 md:py-8"
       style={{ boxShadow: "inset 0 3px 0 0 var(--domain-journal)" }}
     >
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex items-center gap-2">
-          <h2 className="text-[13px] font-semibold text-t4">{formatLongDate(date)}</h2>
+          <h2 className="text-[13px] font-semibold text-t5">{formatLongDate(date)}</h2>
           {isToday && (
             <span
               className="rounded-full px-2 py-[2px] text-[10.5px] font-semibold"
@@ -278,7 +267,7 @@ export function JournalEditor({
         placeholder="Give this day a title…"
         aria-label="Entry title"
         maxLength={200}
-        className="mt-4 block w-full bg-transparent text-[26px] font-extrabold leading-tight tracking-[-0.02em] outline-none placeholder:text-t8 md:text-[30px]"
+        className="mt-5 block w-full bg-transparent text-[26px] font-bold leading-tight tracking-[-0.025em] outline-none placeholder:text-t8 md:text-[32px]"
       />
 
       <AutoTextarea
@@ -286,72 +275,10 @@ export function JournalEditor({
         onChange={(story) => update({ story })}
         placeholder="What happened today? Write as much as you like…"
         aria-label="Daily story"
-        className="mt-4 min-h-[32vh] md:min-h-[42vh] text-[16px] leading-[1.75] placeholder:text-t8"
+        className="mt-4 min-h-[40vh] md:min-h-[52vh] text-[16px] leading-[1.75] placeholder:text-t8"
       />
 
-      <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-5">
-        <span className="mr-1 text-[12px] font-semibold text-t5">How did the day feel?</span>
-        {JOURNAL_MOODS.map((mood) => {
-          const active = draft.mood === mood.value;
-          return (
-            <button
-              key={mood.value}
-              type="button"
-              aria-pressed={active}
-              onClick={() => update({ mood: active ? null : mood.value })}
-              className={clsx(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-[5px] text-[12px] font-medium transition-colors",
-                active ? "text-foreground" : "border-line3 text-t4 hover:border-line5 hover:text-foreground"
-              )}
-              style={
-                active
-                  ? {
-                      borderColor: mood.color,
-                      backgroundColor: `color-mix(in srgb, ${mood.color} 16%, transparent)`,
-                    }
-                  : undefined
-              }
-            >
-              <span className="h-[7px] w-[7px] rounded-full" style={{ backgroundColor: mood.color }} />
-              {mood.label}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="mt-5">
-        <button
-          type="button"
-          onClick={() => setShowReflections((open) => !open)}
-          aria-expanded={showReflections}
-          className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-t4 hover:text-foreground"
-        >
-          <ChevronDown size={15} className={clsx("transition-transform", !showReflections && "-rotate-90")} />
-          Reflections <span className="font-normal text-t7">(optional)</span>
-        </button>
-
-        {showReflections && (
-          <div className="mt-4 grid gap-5 md:grid-cols-2">
-            {REFLECTIONS.map(({ key, label, placeholder }) => (
-              <div key={key} className="flex flex-col gap-1.5">
-                <label htmlFor={`journal-${key}`} className="text-[12px] font-semibold text-t4">
-                  {label}
-                </label>
-                <AutoTextarea
-                  id={`journal-${key}`}
-                  value={draft[key]}
-                  onChange={(value) => update({ [key]: value })}
-                  placeholder={placeholder}
-                  rows={3}
-                  className="rounded-lg border border-line bg-background px-3 py-2 text-[14px] leading-relaxed placeholder:text-t8 focus:border-[var(--domain-journal)]"
-                />
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <footer className="mt-6 font-mono text-[11px] text-t7">
+      <footer className="mt-6 border-t border-line2 pt-3 text-[11.5px] tabular-nums text-t6">
         {words === 0 ? "No words yet" : `${words.toLocaleString()} ${words === 1 ? "word" : "words"}`}
       </footer>
 

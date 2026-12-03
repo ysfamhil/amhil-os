@@ -101,7 +101,7 @@ export async function searchAll(rawQuery: string): Promise<SearchResultGroup[]> 
         id: n.id,
         title: n.title,
         subtitle: n.content ? n.content.slice(0, 60) : undefined,
-        href: "/app/notes",
+        href: `/app/notes?note=${n.id}`,
       })),
     });
   }

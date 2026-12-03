@@ -6,26 +6,31 @@ import { Modal } from "@/components/ui/modal";
 import { Field, Select, TextInput, Textarea } from "@/components/ui/field";
 import { createExpense, updateExpense } from "@/lib/actions/expenses";
 import { EXPENSE_TAGS } from "@/lib/tags";
+import { guessTag, type ExpenseLite } from "@/lib/finance-insights";
 import type { Expense } from "@/types/database";
 
 export function ExpenseFormModal({
   open,
   onClose,
   expense,
+  history = [],
 }: {
   open: boolean;
   onClose: () => void;
   expense?: Expense | null;
+  /** Past expenses, to suggest a tag from the description. */
+  history?: ExpenseLite[];
 }) {
   const router = useRouter();
   const isEditing = Boolean(expense);
 
   const [amount, setAmount] = useState(expense?.amount != null ? String(expense.amount) : "");
   const [date, setDate] = useState(expense?.date ?? new Date().toISOString().slice(0, 10));
-  const [category, setCategory] = useState(expense?.category ?? "Other");
+  const [category, setCategory] = useState(expense?.category ?? "");
   const [description, setDescription] = useState(expense?.description ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const suggestion = !category && description.trim() ? guessTag(description, history) : null;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -82,12 +87,18 @@ export function ExpenseFormModal({
 
         <Field label="Tag" htmlFor="expense-category">
           <Select id="expense-category" value={category ?? ""} onChange={(e) => setCategory(e.target.value)}>
+            <option value="">Choose a tag</option>
             {EXPENSE_TAGS.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
             ))}
           </Select>
+          {suggestion && (
+            <button type="button" onClick={() => setCategory(suggestion)} className="mt-1.5 text-left text-[12.5px] text-t4 hover:text-foreground">
+              Suggested from similar entries: <b className="font-semibold text-foreground underline underline-offset-2">{suggestion}</b>
+            </button>
+          )}
         </Field>
 
         <Field label="Description" htmlFor="expense-description">

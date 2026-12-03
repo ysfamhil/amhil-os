@@ -41,17 +41,20 @@ const MONEY_PAGES: ShellPage[] = [
   { label: "Funds", href: "/app/finance?tab=funds", icon: PiggyBank },
 ];
 
+/** The main menu: the same list in the sidebar on Today, Plan, Write and Money, so it never shifts under you. */
+export const MAIN_PAGES: ShellPage[] = [{ label: "Overview", href: "/app/dashboard", icon: LayoutDashboard }, ...PLAN_PAGES, ...WRITE_PAGES, ...MONEY_PAGES];
+const MAIN_AREAS = new Set(["today", "plan", "write", "money"]);
+
+/** What the sidebar lists for an area: the main menu for the everyday areas, the area's own pages otherwise. */
+export const sidebarPages = (area: ShellArea): ShellPage[] => (MAIN_AREAS.has(area.key) ? MAIN_PAGES : area.pages);
+
 /** The icon rail, and what the contextual sidebar shows for each entry. Routes are unchanged. */
 export const SHELL_AREAS: ShellArea[] = [
   {
     key: "today", label: "Today", href: "/app/dashboard", icon: LayoutDashboard, color: "var(--domain-tasks)",
     match: ["/app/dashboard"],
     pages: [
-      // Overview first, then every page of Plan, Write and Money, so the day's places are one click away.
       { label: "Overview", href: "/app/dashboard", icon: LayoutDashboard },
-      ...PLAN_PAGES,
-      ...WRITE_PAGES,
-      ...MONEY_PAGES,
     ],
   },
   {

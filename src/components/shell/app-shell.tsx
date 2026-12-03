@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import clsx from "clsx";
 import { ArrowRight, DatabaseBackup, LayoutDashboard, ListTodo, Menu as MenuIcon, Repeat, Search, StickyNote, X } from "lucide-react";
-import { SHELL_AREAS, areaFor, isCurrentPage, type ShellArea } from "@/lib/shell-nav";
+import { SHELL_AREAS, areaFor, isCurrentPage, sidebarPages, type ShellArea } from "@/lib/shell-nav";
 import { CommandPalette } from "@/components/search/command-palette";
 import { NewMenu } from "@/components/layout/new-menu";
 import { NotificationBell } from "@/components/layout/notification-bell";
@@ -207,7 +207,7 @@ export function AppShell({ fullName, email, avatarUrl, notifications, unreadCoun
           <div className="flex min-h-0 flex-1">
             <nav aria-label={`${area.label} pages`} className="scroll-thin hidden w-[212px] shrink-0 flex-col gap-3 overflow-y-auto border-r border-line bg-surface p-3 lg:flex">
               <Suspense fallback={null}>
-                <SidebarLinks area={area} />
+                <SidebarLinks area={{ ...area, pages: sidebarPages(area) }} />
               </Suspense>
               <div className="mt-auto">
                 <DayProgress {...today} />
@@ -260,7 +260,7 @@ export function AppShell({ fullName, email, avatarUrl, notifications, unreadCoun
                 <div key={a.key}>
                   <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-t5">{a.label}</p>
                   <Suspense fallback={null}>
-                    <SidebarLinks area={a.key === "today" ? { ...a, pages: a.pages.slice(0, 1) } : a} onNavigate={() => setSheet(false)} />
+                    <SidebarLinks area={a} onNavigate={() => setSheet(false)} />
                   </Suspense>
                 </div>
               ))}

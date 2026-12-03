@@ -30,11 +30,7 @@ export const SHELL_AREAS: ShellArea[] = [
     key: "today", label: "Today", href: "/app/dashboard", icon: LayoutDashboard, color: "var(--domain-tasks)",
     match: ["/app/dashboard"],
     pages: [
-      // The same four views as the tabs on the Today screen, kept in the address as ?tab=.
-      { label: "Overview", href: "/app/dashboard", icon: LayoutDashboard, inPage: true },
-      { label: "Tasks & habits", href: "/app/dashboard?tab=tasks", icon: ListTodo, inPage: true },
-      { label: "Progress", href: "/app/dashboard?tab=progress", icon: TrendingUp, inPage: true },
-      { label: "Money", href: "/app/dashboard?tab=money", icon: Wallet, inPage: true },
+      { label: "Overview", href: "/app/dashboard", icon: LayoutDashboard },
     ],
   },
   {
@@ -96,16 +92,8 @@ export const SHELL_AREAS: ShellArea[] = [
 
 const covers = (prefix: string, pathname: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
 
-export const TODAY_VIEWS = ["overview", "tasks", "progress", "money"] as const;
-export type TodayView = (typeof TODAY_VIEWS)[number];
-
-/** The Today view named by ?tab=; anything unknown means the overview. */
-export function todayView(tab: string | null): TodayView {
-  return (TODAY_VIEWS as readonly string[]).includes(tab ?? "") ? (tab as TodayView) : "overview";
-}
-
 /** Screens whose sidebar entries are views chosen with ?tab=, the first entry being the default view. */
-const TABBED_PATHS = new Set(["/app/dashboard", "/app/finance"]);
+const TABBED_PATHS = new Set(["/app/finance"]);
 
 export function areaFor(pathname: string): ShellArea {
   return SHELL_AREAS.find((area) => area.match.some((prefix) => covers(prefix, pathname))) ?? SHELL_AREAS[0];
@@ -119,6 +107,5 @@ export function isCurrentPage(page: ShellPage, pathname: string, tab: string | n
   if (path === "/app/settings" || path === "/app/admin") return pathname === path;
   if (!TABBED_PATHS.has(path)) return true;
   const wanted = query ? new URLSearchParams(query).get("tab") : null;
-  const open = path === "/app/dashboard" ? todayView(tab) : tab;
-  return (open && open !== "overview" ? open : null) === wanted;
+  return (tab && tab !== "overview" ? tab : null) === wanted;
 }

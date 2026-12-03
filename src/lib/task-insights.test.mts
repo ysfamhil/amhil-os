@@ -49,3 +49,9 @@ test("focus list: today first by priority, then overdue oldest first", () => {
 test("weekly done", () => {
   assert.deepEqual(t.weeklyDone(["2026-12-01", "2026-12-03", "2026-11-25", "2026-10-01"], today, 2), [1, 2]);
 });
+
+test("upcoming: next 7 days, soonest first, then priority", () => {
+  const mk = (id: string, due: string | null, priority = "Medium", status = "Todo") => ({ id, status, priority, due_date: due, completed_at: null, created_at: "2026-11-01T00:00:00Z" });
+  const list = [mk("a", "2026-12-05"), mk("b", "2026-12-04", "Low"), mk("c", "2026-12-04", "Urgent"), mk("d", "2026-12-03"), mk("e", "2026-12-10"), mk("f", "2026-12-11"), mk("g", null), mk("h", "2026-12-04", "High", "Done")];
+  assert.deepEqual(t.upcoming(list, "2026-12-03").map((x) => x.id), ["c", "b", "a", "e"]);
+});

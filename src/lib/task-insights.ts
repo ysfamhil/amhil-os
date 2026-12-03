@@ -86,3 +86,11 @@ export function weeklyDone(doneDates: string[], today: string, n: number): numbe
   }
   return out;
 }
+
+/** Open tasks due after today and within the next `days` days, soonest first, then by priority. */
+export function upcoming<T extends TaskLike>(tasks: T[], today: string, days = 7): T[] {
+  const end = addDays(today, days);
+  return tasks
+    .filter((t) => !isClosed(t) && t.due_date !== null && t.due_date > today && t.due_date <= end)
+    .sort((a, b) => a.due_date!.localeCompare(b.due_date!) || (RANK[a.priority] ?? 9) - (RANK[b.priority] ?? 9));
+}

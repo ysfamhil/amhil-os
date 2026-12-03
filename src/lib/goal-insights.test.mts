@@ -30,3 +30,16 @@ test("time left and dates", () => {
   assert.equal(g.longDate("2027-04-16"), "16 Apr 2027");
   assert.equal(g.clampProgress(104.4), 100);
 });
+
+test("needsAttention: behind and overdue active goals, overdue first", () => {
+  const mk = (title: string, progress: number, target: string | null, status = "In Progress") => ({ title, status, progress, start_date: "2026-01-01", target_date: target, created_at: "2026-01-01T00:00:00Z" });
+  const list = [
+    mk("ahead", 90, "2026-12-31"),
+    mk("behind-late", 10, "2027-03-01"),
+    mk("behind-soon", 10, "2026-12-31"),
+    mk("overdue", 50, "2026-11-01"),
+    mk("done-overdue", 50, "2026-11-01", "Completed"),
+    mk("no-target", 0, null),
+  ];
+  assert.deepEqual(g.needsAttention(list, "2026-12-03").map((x) => x.title), ["overdue", "behind-soon", "behind-late"]);
+});

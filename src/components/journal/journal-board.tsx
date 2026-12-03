@@ -36,7 +36,7 @@ export function JournalBoard({
   const today = useSyncExternalStore(subscribeNoop, todayISODate, () => serverToday);
   const entryDateSet = useMemo(() => new Set(entryDates), [entryDates]);
   // Params from a navigation that hasn't landed yet, so two quick changes
-  // (e.g. mood then a date) build on each other instead of the stale URL.
+  // (e.g. a search then a date) build on each other instead of the stale URL.
   const pendingParams = useRef<URLSearchParams | null>(null);
 
   useEffect(() => {
@@ -70,38 +70,29 @@ export function JournalBoard({
   function handleFilterChange(patch: Partial<JournalFilterState>) {
     navigate({
       ...(patch.q !== undefined && { q: patch.q || null }),
-      ...(patch.mood !== undefined && { mood: patch.mood || null }),
       ...(patch.from !== undefined && { from: patch.from || null }),
       ...(patch.to !== undefined && { to: patch.to || null }),
     });
   }
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
+    <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-[320px_minmax(0,1fr)] @4xl:items-start">
       {/* Editor first in the DOM order on small screens: writing is the point. */}
-      <div className="order-1 min-w-0 lg:order-2" aria-busy={isPending}>
+      <div className="order-1 min-w-0 @4xl:order-2" aria-busy={isPending}>
         <div className={isPending ? "opacity-60 transition-opacity" : "transition-opacity"}>
           <JournalEditor key={selectedDate} date={selectedDate} entry={entry} isToday={selectedDate === today} />
         </div>
       </div>
 
-      <aside className="order-2 flex min-w-0 flex-col gap-4 lg:sticky lg:top-0 lg:order-1">
+      <aside className="order-2 flex min-w-0 flex-col gap-3 @4xl:sticky @4xl:top-0 @4xl:order-1">
         <JournalCalendar
           key={selectedDate}
           selectedDate={selectedDate}
           today={today}
           entryDates={entryDateSet}
           onSelect={(date) => navigate({ date })}
+          onToday={selectedDate !== today ? () => navigate({ date: today }) : undefined}
         />
-        {selectedDate !== today && (
-          <button
-            type="button"
-            onClick={() => navigate({ date: today })}
-            className="rounded-lg border border-line3 px-3 py-2 text-[12.5px] font-semibold text-t3 hover:border-line5 hover:text-foreground"
-          >
-            Jump to today
-          </button>
-        )}
         <JournalHistory
           items={items}
           filters={filters}

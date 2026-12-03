@@ -1,13 +1,12 @@
 import { redirect } from "next/navigation";
+import { StickyNote } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getNotes } from "@/lib/queries/notes";
-import { NotesBoard } from "@/components/notes/notes-board";
+import { todayISODate } from "@/lib/dates";
+import { AdminBody, AdminHeader, AdminPage } from "@/components/admin/admin-ui";
+import { NotesWorkspace } from "@/components/notes/notes-workspace";
 
-export default async function NotesPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function NotesPage() {
   const supabase = await createClient();
   const {
     data: { user },
@@ -17,30 +16,14 @@ export default async function NotesPage({
     redirect("/app/login");
   }
 
-  const sp = await searchParams;
-  const q = typeof sp.q === "string" ? sp.q : undefined;
-
-  const [notes, tasksRes, goalsRes] = await Promise.all([
-    getNotes(supabase, user.id, { q }),
-    supabase.from("tasks").select("id,title").eq("user_id", user.id).order("title"),
-    supabase.from("goals").select("id,title").eq("user_id", user.id).order("title"),
-  ]);
+  const notes = await getNotes(supabase, user.id);
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex items-center gap-3">
-        <span className="h-[28px] w-[5px] shrink-0 rounded-full bg-[var(--domain-notes)]" />
-        <div>
-          <h1 className="text-[28px] font-extrabold leading-none tracking-[-0.03em]">Notes</h1>
-          <p className="mt-1.5 text-[13px] text-muted">Anything worth remembering, optionally linked to a task or goal.</p>
-        </div>
-      </div>
-
-      <NotesBoard
-        notes={notes}
-        tasks={(tasksRes.data ?? []).map((t) => ({ id: t.id, name: t.title }))}
-        goals={(goalsRes.data ?? []).map((g) => ({ id: g.id, name: g.title }))}
-      />
-    </div>
+    <AdminPage>
+      <AdminHeader icon={StickyNote} title="Notes" description="Anything worth keeping. It saves as you type." />
+      <AdminBody>
+        <NotesWorkspace notes={notes} today={todayISODate()} />
+      </AdminBody>
+    </AdminPage>
   );
 }

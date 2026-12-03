@@ -18,6 +18,7 @@ export function GoalCard({ goal, today, nextTask, index = 0 }: { goal: GoalWithP
         <GoalRing value={goal.progress} color={PACE_COLOR[p.pace]} />
         <div className="min-w-0 flex-1">
           <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug tracking-[-0.01em]">{goal.title}</h3>
+          {goal.description && <p className="mt-1 line-clamp-2 text-[12.5px] leading-relaxed text-t5">{goal.description}</p>}
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <PaceBadge pace={p.pace} expected={p.expected} />
             {goal.category && (

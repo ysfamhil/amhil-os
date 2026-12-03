@@ -60,3 +60,11 @@ export function longDate(iso: string | null): string {
 }
 
 export const clampProgress = (n: number) => Math.min(100, Math.max(0, Math.round(n)));
+
+/** Active goals that are behind or past their target date: overdue first, then the nearest target. */
+export function needsAttention<T extends GoalLike>(goals: T[], today: string): T[] {
+  const rank = (g: T) => (pace(g, today).pace === "Overdue" ? 0 : 1);
+  return goals
+    .filter((g) => isActive(g) && ["Behind", "Overdue"].includes(pace(g, today).pace))
+    .sort((a, b) => rank(a) - rank(b) || (a.target_date ?? "").localeCompare(b.target_date ?? ""));
+}

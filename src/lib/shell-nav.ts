@@ -24,42 +24,50 @@ export interface ShellArea {
   adminOnly?: boolean;
 }
 
+const PLAN_PAGES: ShellPage[] = [
+  { label: "Tasks", href: "/app/tasks", icon: ListTodo },
+  { label: "Goals", href: "/app/goals", icon: Target },
+  { label: "Habits", href: "/app/habits", icon: Repeat },
+  { label: "Timesheet", href: "/app/time", icon: Clock },
+];
+const WRITE_PAGES: ShellPage[] = [
+  { label: "Notes", href: "/app/notes", icon: StickyNote },
+  { label: "Journal", href: "/app/journal", icon: BookOpen },
+];
+const MONEY_PAGES: ShellPage[] = [
+  { label: "Finance", href: "/app/finance", icon: Wallet },
+  { label: "Income", href: "/app/finance?tab=income", icon: TrendingUp },
+  { label: "Expenses", href: "/app/finance?tab=expenses", icon: Receipt },
+  { label: "Funds", href: "/app/finance?tab=funds", icon: PiggyBank },
+];
+
 /** The icon rail, and what the contextual sidebar shows for each entry. Routes are unchanged. */
 export const SHELL_AREAS: ShellArea[] = [
   {
     key: "today", label: "Today", href: "/app/dashboard", icon: LayoutDashboard, color: "var(--domain-tasks)",
     match: ["/app/dashboard"],
     pages: [
+      // Overview first, then every page of Plan, Write and Money, so the day's places are one click away.
       { label: "Overview", href: "/app/dashboard", icon: LayoutDashboard },
+      ...PLAN_PAGES,
+      ...WRITE_PAGES,
+      ...MONEY_PAGES,
     ],
   },
   {
     key: "plan", label: "Plan", href: "/app/tasks", icon: ListTodo, color: "var(--domain-goals)",
     match: ["/app/tasks", "/app/goals", "/app/habits", "/app/time"],
-    pages: [
-      { label: "Tasks", href: "/app/tasks", icon: ListTodo },
-      { label: "Goals", href: "/app/goals", icon: Target },
-      { label: "Habits", href: "/app/habits", icon: Repeat },
-      { label: "Timesheet", href: "/app/time", icon: Clock },
-    ],
+    pages: PLAN_PAGES,
   },
   {
     key: "write", label: "Write", href: "/app/notes", icon: StickyNote, color: "var(--domain-notes)",
     match: ["/app/notes", "/app/journal"],
-    pages: [
-      { label: "Notes", href: "/app/notes", icon: StickyNote },
-      { label: "Journal", href: "/app/journal", icon: BookOpen },
-    ],
+    pages: WRITE_PAGES,
   },
   {
     key: "money", label: "Money", href: "/app/finance", icon: Wallet, color: "var(--domain-finance)",
     match: ["/app/finance"],
-    pages: [
-      { label: "Finance", href: "/app/finance", icon: Wallet },
-      { label: "Income", href: "/app/finance?tab=income", icon: TrendingUp },
-      { label: "Expenses", href: "/app/finance?tab=expenses", icon: Receipt },
-      { label: "Funds", href: "/app/finance?tab=funds", icon: PiggyBank },
-    ],
+    pages: MONEY_PAGES,
   },
   {
     key: "tools", label: "Tools", href: "/app/crm", icon: Wrench, color: "var(--domain-crm)",

@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getGoalById } from "@/lib/queries/goals";
 import { GoalDetailClient } from "@/components/goals/goal-detail-client";
+import { todayISODate } from "@/lib/dates";
 
 export default async function GoalDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -19,5 +20,5 @@ export default async function GoalDetailPage({ params }: { params: Promise<{ id:
     notFound();
   }
 
-  return <GoalDetailClient goal={goal} />;
+  return <GoalDetailClient goal={goal} today={todayISODate()} />;
 }

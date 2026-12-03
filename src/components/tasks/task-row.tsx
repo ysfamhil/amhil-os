@@ -6,21 +6,12 @@ import clsx from "clsx";
 import { Menu, MenuItem, MenuDivider } from "@/components/ui/menu";
 import { setTaskStatus } from "@/lib/actions/tasks";
 import { tagColor } from "@/lib/tag-color";
+import { dueLabel } from "@/lib/task-insights";
 import type { Task, TaskStatus } from "@/types/database";
 
 const STATUS_OPTIONS: TaskStatus[] = ["Backlog", "Todo", "In Progress", "Waiting", "Done", "Cancelled"];
 
-const PRIORITY_STYLE: Record<Task["priority"], string> = {
-  Urgent: "text-red bg-r13",
-  High: "text-amber bg-am13",
-  Medium: "text-t4 bg-chip",
-  Low: "text-t4 bg-chip",
-};
-
-function formatDue(date: string | null) {
-  if (!date) return "";
-  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
+const PRIORITY_COLOR: Record<Task["priority"], string> = { Urgent: "var(--red)", High: "var(--amber)", Medium: "var(--t6)", Low: "var(--t8)" };
 
 function durationLabel(minutes: number) {
   const h = Math.floor(minutes / 60);
@@ -39,7 +30,9 @@ export function TaskRow({
   onEdit,
   onRequestDelete,
   onStatusChanged,
+  today,
 }: {
+  today: string;
   task: Task;
   subtaskProgress?: { completed: number; total: number };
   minutesLogged?: number;
@@ -51,10 +44,8 @@ export function TaskRow({
 }) {
   const [pending, setPending] = useState(false);
   const isDone = completed || task.status === "Done";
-  const today = new Date().toISOString().slice(0, 10);
   const isOverdue = !isDone && task.due_date !== null && task.due_date < today && task.status !== "Cancelled";
 
-  const edgeColor = isOverdue ? "var(--domain-danger)" : isDone ? "var(--green)" : "var(--domain-tasks)";
 
   async function handleCheckboxClick() {
     if (isDone || pending) return;
@@ -74,10 +65,7 @@ export function TaskRow({
   }
 
   return (
-    <div
-      className="group flex h-14 items-center gap-3 border-b border-line2 pl-[13px] pr-3 transition-colors last:border-b-0 hover:bg-surface2"
-      style={{ borderLeft: `3px solid ${edgeColor}` }}
-    >
+    <div className="group flex min-h-[56px] items-center gap-3 px-3 py-2 transition-colors hover:bg-surface2/70">
       <button
         type="button"
         onClick={handleCheckboxClick}
@@ -85,7 +73,7 @@ export function TaskRow({
         aria-label={isDone ? "Task done" : "Mark task done"}
         className={clsx(
           "flex h-5 w-5 shrink-0 items-center justify-center rounded-[7px] border transition-colors disabled:cursor-default",
-          isDone ? "border-transparent bg-green" : "border-line4 hover:border-[var(--domain-tasks)]"
+          isDone ? "border-transparent bg-green" : "border-line4 hover:border-green"
         )}
       >
         {isDone && <Check size={13} strokeWidth={3} className="text-on-accent" />}
@@ -93,6 +81,7 @@ export function TaskRow({
 
       <button type="button" onClick={onEdit} className="flex min-w-0 flex-1 flex-col items-start justify-center text-left">
         <span className="flex w-full min-w-0 items-center gap-2">
+          <span aria-hidden="true" title={`${task.priority} priority`} className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: PRIORITY_COLOR[task.priority] }} />
           <span className={clsx("truncate text-[13.5px] font-medium", isDone && "text-t6 line-through")}>{task.title}</span>
           {subtaskProgress && subtaskProgress.total > 0 && (
             <span className="flex shrink-0 items-center gap-1.5">
@@ -102,25 +91,26 @@ export function TaskRow({
                   style={{ width: `${Math.round((subtaskProgress.completed / subtaskProgress.total) * 100)}%` }}
                 />
               </span>
-              <span className="font-mono text-[10px] text-t6">
+              <span className="text-[11px] tabular-nums text-t6">
                 {subtaskProgress.completed}/{subtaskProgress.total}
               </span>
             </span>
           )}
         </span>
-        <span className="mt-0.5 flex w-full min-w-0 items-center gap-2 text-[10.5px]">
+        <span className="mt-0.5 flex w-full min-w-0 items-center gap-1.5 pl-4 text-[12px] text-t6">
           {task.category && (
-            <span
-              className="shrink-0 rounded-full px-[7px] py-[1px] font-medium"
-              style={{ backgroundColor: `color-mix(in srgb, ${tagColor(task.category)} 16%, transparent)`, color: tagColor(task.category) }}
-            >
+            <span className="shrink-0 font-medium" style={{ color: tagColor(task.category) }}>
               {task.category}
             </span>
           )}
-          {minutesLogged !== undefined && minutesLogged > 0 && (
-            <span className="shrink-0 font-mono text-t6">◷ {durationLabel(minutesLogged)}</span>
+          {(task.priority === "Urgent" || task.priority === "High") && (
+            <span className="shrink-0" style={{ color: PRIORITY_COLOR[task.priority] }}>
+              {task.category && "· "}
+              {task.priority}
+            </span>
           )}
-          {task.notes && <span className="truncate text-t7">{task.notes}</span>}
+          {minutesLogged !== undefined && minutesLogged > 0 && <span className="shrink-0 tabular-nums">· {durationLabel(minutesLogged)} logged</span>}
+          {task.notes && <span className="truncate text-t7">· {task.notes}</span>}
         </span>
       </button>
 
@@ -172,18 +162,11 @@ export function TaskRow({
         </Menu>
       </div>
 
-      <span className={clsx("hidden shrink-0 rounded-full px-2 py-[2px] text-[10.5px] font-bold sm:inline-block", PRIORITY_STYLE[task.priority])}>
-        {task.priority}
-      </span>
-
-      <span
-        className={clsx(
-          "hidden w-[52px] shrink-0 text-right font-mono text-[11.5px] md:inline-block",
-          isDone ? "text-t7" : isOverdue ? "text-red" : "text-t6"
-        )}
-      >
-        {formatDue(task.due_date)}
-      </span>
+      {task.due_date && (
+        <span className={clsx("w-[72px] shrink-0 text-right text-[12px] font-medium tabular-nums", isDone ? "text-t7" : isOverdue ? "text-red" : task.due_date === today ? "text-[var(--domain-tasks)]" : "text-t5")}>
+          {dueLabel(task.due_date, today)}
+        </span>
+      )}
     </div>
   );
 }

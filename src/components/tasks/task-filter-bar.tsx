@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { LayoutGrid, List, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownWideNarrow, LayoutGrid, List, Search, X } from "lucide-react";
 import clsx from "clsx";
 import { Menu, MenuCheckboxItem } from "@/components/ui/menu";
 import { tagColor } from "@/lib/tag-color";
@@ -64,104 +64,87 @@ export function TaskFilterBar({ counts, tags }: { counts: TaskTabCounts; tags: s
     }, 300);
   }
 
+  const sort = searchParams.get("sort") ?? "due_date";
+  const pill = (active: boolean) =>
+    clsx("inline-flex h-9 items-center gap-1.5 rounded-[11px] px-3 text-[12.5px] font-medium transition-colors", active ? "bg-[color-mix(in_srgb,var(--domain-tasks)_16%,transparent)] text-foreground" : "bg-surface2 text-t4 hover:text-foreground");
+
   return (
-    <div className="sticky top-0 z-20 flex flex-col gap-3 bg-background pb-3 pt-0.5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-4 border-b border-line">
-          {TABS.map((tab) => {
-            const isActive = activeTab === tab.key;
-            const count = counts[tab.key as keyof TaskTabCounts];
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => updateParams({ tab: tab.key })}
-                className={clsx(
-                  "relative flex items-center gap-1.5 pb-[9px] pt-1 text-[13px] font-semibold transition-colors",
-                  isActive ? "text-foreground" : "text-t4 hover:text-t2"
-                )}
-              >
-                {tab.label}
-                <span
-                  className={clsx(
-                    "font-mono text-[10.5px]",
-                    tab.key === "overdue" && count > 0
-                      ? "rounded-full bg-r13 px-[5px] py-[1px] text-red"
-                      : isActive
-                        ? "text-accent"
-                        : "text-t7"
-                  )}
+    <div className="flex flex-col gap-2.5 rounded-[18px] border border-line bg-surface p-3 shadow-card">
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="tablist" aria-label="Show" className="scroll-thin -mx-1 flex max-w-full overflow-x-auto px-1">
+          <div className="flex shrink-0 rounded-[11px] bg-surface2 p-0.5">
+            {TABS.map((tab) => {
+              const isActive = activeTab === tab.key;
+              const count = counts[tab.key as keyof TaskTabCounts];
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => updateParams({ tab: tab.key })}
+                  className={clsx("inline-flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 text-[12.5px] font-medium transition-colors", isActive ? "bg-surface text-foreground shadow-card" : "text-t5 hover:text-foreground")}
                 >
-                  {count}
-                </span>
-                {isActive && <span className="absolute -bottom-px left-0 right-0 h-[2px] rounded-full bg-accent" />}
-              </button>
-            );
-          })}
+                  {tab.label}
+                  <span className={clsx("tabular-nums text-[11px]", tab.key === "overdue" && count > 0 ? "text-red" : "text-t6")}>{count}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex rounded-[11px] border border-line3 p-[3px]">
+        <div className="ml-auto flex rounded-[11px] bg-surface2 p-0.5" role="radiogroup" aria-label="View">
+          {(
+            [
+              { key: "list", label: "List view", icon: List },
+              { key: "kanban", label: "Board view", icon: LayoutGrid },
+            ] as const
+          ).map((v) => (
             <button
+              key={v.key}
               type="button"
-              onClick={() => updateParams({ view: "list" })}
-              aria-label="List view"
-              className={clsx(
-                "rounded-[8px] p-1.5",
-                view === "list" ? "bg-a13 text-accent" : "text-t5 hover:text-t2"
-              )}
+              role="radio"
+              aria-checked={view === v.key}
+              onClick={() => updateParams({ view: v.key })}
+              aria-label={v.label}
+              title={v.label}
+              className={clsx("flex h-8 w-8 items-center justify-center rounded-[9px] transition-colors", view === v.key ? "bg-surface text-foreground shadow-card" : "text-t5 hover:text-foreground")}
             >
-              <List size={15} />
+              <v.icon size={15} />
             </button>
-            <button
-              type="button"
-              onClick={() => updateParams({ view: "kanban" })}
-              aria-label="Kanban view"
-              className={clsx(
-                "rounded-[8px] p-1.5",
-                view === "kanban" ? "bg-a13 text-accent" : "text-t5 hover:text-t2"
-              )}
-            >
-              <LayoutGrid size={15} />
-            </button>
-          </div>
+          ))}
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] flex-1">
-          <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-t6" />
+        <label className="relative min-w-[180px] flex-1">
+          <span className="sr-only">Search tasks</span>
+          <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-t6" />
           <input
             type="text"
             value={search}
             onChange={(e) => handleSearchChange(e.target.value)}
-            placeholder="Search tasks…"
-            className="w-full rounded-[11px] border border-line3 bg-surface py-2 pl-8 pr-3 text-[13px] outline-none transition-colors focus:border-[var(--domain-tasks)]"
+            placeholder="Search tasks"
+            className="h-9 w-full rounded-[11px] bg-surface2 pl-9 pr-8 text-[13px] placeholder:text-t7"
           />
-        </div>
+          {search && (
+            <button type="button" onClick={() => handleSearchChange("")} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-t6 hover:text-foreground">
+              <X size={13} />
+            </button>
+          )}
+        </label>
 
         <Menu
           trigger={({ toggle, open }) => (
-            <button
-              type="button"
-              onClick={toggle}
-              className={clsx(
-                "inline-flex items-center gap-1.5 rounded-[11px] border px-3 py-2 text-[12.5px] font-medium transition-colors",
-                open || selectedPriorities.length > 0 ? "border-[var(--domain-tasks)] text-foreground" : "border-line3 text-t4 hover:text-t2"
-              )}
-            >
-              Priority {selectedPriorities.length > 0 && `(${selectedPriorities.length})`}
+            <button type="button" onClick={toggle} aria-expanded={open} className={pill(open || selectedPriorities.length > 0)}>
+              Priority{selectedPriorities.length > 0 && <span className="tabular-nums text-t5">{selectedPriorities.length}</span>}
             </button>
           )}
         >
           {() => (
             <>
               {PRIORITIES.map((p) => (
-                <MenuCheckboxItem
-                  key={p}
-                  checked={selectedPriorities.includes(p)}
-                  onToggle={() => toggleListValue("priority", p, selectedPriorities)}
-                >
+                <MenuCheckboxItem key={p} checked={selectedPriorities.includes(p)} onToggle={() => toggleListValue("priority", p, selectedPriorities)}>
                   {p}
                 </MenuCheckboxItem>
               ))}
@@ -172,27 +155,15 @@ export function TaskFilterBar({ counts, tags }: { counts: TaskTabCounts; tags: s
         {tags.length > 0 && (
           <Menu
             trigger={({ toggle, open }) => (
-              <button
-                type="button"
-                onClick={toggle}
-                className={clsx(
-                  "inline-flex items-center gap-1.5 rounded-[11px] border px-3 py-2 text-[12.5px] font-medium transition-colors",
-                  open || selectedTags.length > 0 ? "border-[var(--domain-tasks)] text-foreground" : "border-line3 text-t4 hover:text-t2"
-                )}
-              >
-                Tag {selectedTags.length > 0 && `(${selectedTags.length})`}
+              <button type="button" onClick={toggle} aria-expanded={open} className={pill(open || selectedTags.length > 0)}>
+                Category{selectedTags.length > 0 && <span className="tabular-nums text-t5">{selectedTags.length}</span>}
               </button>
             )}
           >
             {() => (
               <>
                 {tags.map((t) => (
-                  <MenuCheckboxItem
-                    key={t}
-                    checked={selectedTags.includes(t)}
-                    onToggle={() => toggleListValue("tag", t, selectedTags)}
-                    color={tagColor(t)}
-                  >
+                  <MenuCheckboxItem key={t} checked={selectedTags.includes(t)} onToggle={() => toggleListValue("tag", t, selectedTags)} color={tagColor(t)}>
                     {t}
                   </MenuCheckboxItem>
                 ))}
@@ -201,21 +172,21 @@ export function TaskFilterBar({ counts, tags }: { counts: TaskTabCounts; tags: s
           </Menu>
         )}
 
+        <label className={pill(sort !== "due_date")}>
+          <ArrowDownWideNarrow size={14} aria-hidden="true" />
+          <span className="sr-only">Sort</span>
+          <select value={sort} onChange={(e) => updateParams({ sort: e.target.value === "due_date" ? null : e.target.value })} className="bg-transparent text-[12.5px] font-medium outline-none">
+            <option value="due_date">Due date</option>
+            <option value="priority">Priority</option>
+            <option value="created_at">Newest</option>
+          </select>
+        </label>
+
         {activeFilterCount > 0 && (
-          <button
-            type="button"
-            onClick={() => updateParams({ priority: null, tag: null })}
-            className="inline-flex items-center gap-1 rounded-[11px] px-2 py-2 text-[12.5px] font-medium text-t5 hover:text-red"
-          >
-            <X size={13} />
-            Clear all
+          <button type="button" onClick={() => updateParams({ priority: null, tag: null })} className="inline-flex h-9 items-center gap-1 rounded-[11px] px-2 text-[12.5px] font-medium text-t5 hover:text-foreground">
+            <X size={13} /> Clear
           </button>
         )}
-
-        <span className="ml-auto hidden items-center gap-1 text-[10.5px] text-t7 sm:flex">
-          <SlidersHorizontal size={11} />
-          Sorted by due date
-        </span>
       </div>
     </div>
   );

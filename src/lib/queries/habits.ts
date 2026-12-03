@@ -56,6 +56,10 @@ export interface HabitWithStats extends Habit {
   completionRate: number;
   /** Completion state for each date in `opts.weekDates`, if passed. */
   weekCompletions: Record<string, boolean>;
+  /** Counted check-in dates in the last 30 days, including today. */
+  recentDates: string[];
+  /** Check-ins done and expected over the last 30 days. */
+  last30: { done: number; possible: number };
 }
 
 export async function getHabits(
@@ -86,6 +90,7 @@ export async function getHabits(
   const yearStart = startOfYearISODate(today);
   const monthStart = startOfMonthISODate(today);
   const weekStart = addDaysISODate(-6, today); // the last 7 days including today
+  const last30Start = addDaysISODate(-29, today);
 
   return habits.map((habit) => {
     const startDate = zonedDate(new Date(habit.created_at), timeZone);
@@ -110,6 +115,8 @@ export async function getHabits(
       monthlyConsistency: rate(monthStart),
       yearlyConsistency: rate(yearStart),
       completionRate: rate(startDate),
+      recentDates: dates.filter((date) => date >= last30Start && date <= today),
+      last30: (({ done, possible }) => ({ done, possible }))(habitCheckIns(schedule, dates, last30Start, today)),
       weekCompletions: Object.fromEntries((opts?.weekDates ?? []).map((date) => [date, allSet.has(date)])),
     };
   });

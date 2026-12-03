@@ -21,7 +21,7 @@ interface Props {
   unreadCount: number;
   isAdmin: boolean;
   /** Tasks finished today, and those finished plus those still due. */
-  today: { done: number; total: number };
+  today: { done: number; total: number; overdue: number; dueToday: number };
   children: ReactNode;
 }
 
@@ -103,16 +103,21 @@ function BreadcrumbText({ area, page }: { area: string; page: string }) {
   );
 }
 
-function DayProgress({ done, total }: { done: number; total: number }) {
+function DayProgress({ done, total, overdue, dueToday }: { done: number; total: number; overdue: number; dueToday: number }) {
   const percent = total ? Math.round((done / total) * 100) : 0;
   return (
     <div className="rounded-[14px] border border-line bg-surface2 p-3.5">
-      <p className="text-[13px] font-semibold">Today&apos;s tasks</p>
+      <p className="flex items-baseline justify-between gap-2 text-[13px] font-semibold">
+        Today&apos;s tasks
+        {total > 0 && <span className="text-[12px] font-medium tabular-nums text-t5">{done}/{total}</span>}
+      </p>
       <div className="mt-2.5 h-[6px] overflow-hidden rounded-full bg-track" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
         <div className="h-full rounded-full" style={{ width: `${percent}%`, backgroundColor: "var(--accent-solid)" }} />
       </div>
       <div className="mt-2.5 flex items-center justify-between gap-2 text-[12px]">
-        <span className="text-t4">{total ? `${done} of ${total} done` : "Nothing due"}</span>
+        <span className="min-w-0 truncate text-t4">
+          {!total ? "Nothing due" : overdue ? <><span className="text-red">{overdue} overdue</span>{dueToday > 0 && ` · ${dueToday} today`}</> : done === total ? "All done" : `${dueToday} due today`}
+        </span>
         <Link href="/app/tasks" className="inline-flex items-center gap-1 font-semibold text-accent">
           View <ArrowRight size={12} />
         </Link>
